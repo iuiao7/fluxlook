@@ -1,3 +1,7 @@
+import { setupIcons } from '@/utils/icons'
+
+setupIcons()
+
 /**
  * Vitest global test setup ensuring clean Web Storage across Node 26 + happy-dom.
  */
