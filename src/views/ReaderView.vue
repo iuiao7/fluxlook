@@ -12,6 +12,7 @@ export default {}
 import { onMounted, ref } from 'vue'
 import ReaderShell, { type MobilePane } from '@/components/layout/ReaderShell.vue'
 import FeedSidebar from '@/components/sidebar/FeedSidebar.vue'
+import EntryStream from '@/components/stream/EntryStream.vue'
 import { useEntriesStore } from '@/stores/entries'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
 
@@ -20,6 +21,7 @@ const entriesStore = useEntriesStore()
 
 const mobilePane = ref<MobilePane>('stream')
 const tabletDrawerOpen = ref(false)
+const streamRef = ref<InstanceType<typeof EntryStream> | null>(null)
 
 onMounted(async () => {
   await Promise.all([subscriptionsStore.fetchAll(), entriesStore.loadEntries(true)])
@@ -44,7 +46,16 @@ onMounted(async () => {
     </template>
 
     <template #stream>
-      <div class="p-4 text-xs text-[var(--text-secondary)]">EntryStream loading in Task 8...</div>
+      <EntryStream
+        ref="streamRef"
+        @entry-selected="() => (mobilePane = 'reader')"
+        @open-drawer="
+          () => {
+            tabletDrawerOpen = true
+            mobilePane = 'sidebar'
+          }
+        "
+      />
     </template>
 
     <template #reader>
