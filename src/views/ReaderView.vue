@@ -11,6 +11,7 @@ export default {}
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import ReaderShell, { type MobilePane } from '@/components/layout/ReaderShell.vue'
+import EntryReader from '@/components/reader/EntryReader.vue'
 import FeedSidebar from '@/components/sidebar/FeedSidebar.vue'
 import EntryStream from '@/components/stream/EntryStream.vue'
 import { useEntriesStore } from '@/stores/entries'
@@ -59,7 +60,7 @@ onMounted(async () => {
     </template>
 
     <template #reader>
-      <div class="p-4 text-xs text-[var(--text-secondary)]">EntryReader loading in Task 9...</div>
+      <EntryReader />
     </template>
   </ReaderShell>
 </template>
