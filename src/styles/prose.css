@@ -1,0 +1,219 @@
+/**
+ * Article reading prose styles for sanitized Miniflux HTML content.
+ * Designed for calm, distraction-free long-form reading across light and dark modes.
+ */
+
+.flux-prose {
+  color: var(--text-primary);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.flux-prose > :first-child {
+  margin-top: 0;
+}
+
+.flux-prose h1,
+.flux-prose h2,
+.flux-prose h3,
+.flux-prose h4 {
+  color: var(--text-primary);
+  font-weight: 650;
+  line-height: 1.32;
+  margin-top: 1.75em;
+  margin-bottom: 0.65em;
+  letter-spacing: -0.01em;
+}
+
+.flux-prose h1 {
+  font-size: 1.6em;
+}
+
+.flux-prose h2 {
+  font-size: 1.32em;
+}
+
+.flux-prose h3 {
+  font-size: 1.15em;
+}
+
+.flux-prose p {
+  margin: 0.95em 0;
+}
+
+.flux-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-underline-offset: 3px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.flux-prose a:hover {
+  color: var(--accent-hover);
+  text-decoration-color: var(--accent-hover);
+}
+
+.flux-prose ul,
+.flux-prose ol {
+  margin: 0.9em 0;
+  padding-left: 1.5em;
+}
+
+.flux-prose ul {
+  list-style-type: disc;
+}
+
+.flux-prose ol {
+  list-style-type: decimal;
+}
+
+.flux-prose li {
+  margin: 0.35em 0;
+}
+
+.flux-prose blockquote {
+  margin: 1.25em 0;
+  padding: 0.25em 0 0.25em 1em;
+  border-left: 3px solid var(--accent);
+  color: var(--text-secondary);
+}
+
+.flux-prose hr {
+  border: none;
+  height: 1px;
+  background: var(--border-hairline);
+  margin: 1.8em 0;
+}
+
+.flux-prose img,
+.flux-prose video {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  margin: 1.1em auto;
+  display: block;
+}
+
+.flux-prose img[data-zoomable='true'] {
+  cursor: zoom-in;
+}
+
+.flux-prose figure {
+  margin: 1.3em 0;
+}
+
+.flux-prose figcaption {
+  margin-top: 0.5em;
+  font-size: 0.85em;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.flux-prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.14em 0.4em;
+  border-radius: 5px;
+  background: var(--bg-code);
+  border: 1px solid var(--border-hairline);
+}
+
+.flux-prose .flux-code-block {
+  position: relative;
+  margin: 1.25em 0;
+  border-radius: 10px;
+  background: var(--bg-code);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+}
+
+.flux-prose .flux-code-block pre {
+  margin: 0;
+  padding: 1em 1.15em;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  line-height: 1.6;
+}
+
+.flux-prose .flux-code-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg-glass);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.flux-prose .flux-code-block:hover .flux-code-copy,
+.flux-prose .flux-code-copy:focus-visible {
+  opacity: 1;
+}
+
+.flux-prose .flux-code-copy:hover {
+  color: var(--text-primary);
+}
+
+.flux-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25em 0;
+  font-size: 0.92em;
+}
+
+.flux-prose th,
+.flux-prose td {
+  padding: 0.55em 0.75em;
+  border: 1px solid var(--border-hairline);
+  text-align: left;
+}
+
+.flux-prose th {
+  background: var(--bg-elevated);
+  font-weight: 600;
+}
+
+.flux-prose sup.flux-footnote-ref a {
+  padding: 0 3px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Highlight.js adaptive token colors */
+.flux-prose .hljs-comment,
+.flux-prose .hljs-quote {
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+.flux-prose .hljs-keyword,
+.flux-prose .hljs-selector-tag,
+.flux-prose .hljs-literal {
+  color: #d946ef;
+}
+
+.flux-prose .hljs-string,
+.flux-prose .hljs-attr,
+.flux-prose .hljs-template-tag {
+  color: #10b981;
+}
+
+.flux-prose .hljs-title,
+.flux-prose .hljs-section,
+.flux-prose .hljs-name {
+  color: #3b82f6;
+}
+
+.flux-prose .hljs-number,
+.flux-prose .hljs-symbol,
+.flux-prose .hljs-bullet {
+  color: #f59e0b;
+}
