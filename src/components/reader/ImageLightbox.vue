@@ -75,6 +75,8 @@ onKeyStroke('ArrowRight', () => {
     <div
       v-if="open && currentImage"
       data-testid="image-lightbox"
+      role="dialog"
+      aria-modal="true"
       class="fixed inset-0 z-[80] bg-black/85 backdrop-blur-md flex flex-col text-white"
       @click.self="emit('close')"
     >

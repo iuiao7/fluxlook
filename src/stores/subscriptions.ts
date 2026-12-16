@@ -64,11 +64,13 @@ export const useSubscriptionsStore = defineStore('subscriptions', () => {
   }
 
   /**
-   * Adjusts a feed's unread counter safely, clamping at `0`.
+   * Adjusts a feed's unread counter safely, clamping at `0`, and returns the actual delta applied.
    */
-  function adjustFeedUnread(feedId: number, delta: number): void {
+  function adjustFeedUnread(feedId: number, delta: number): number {
     const current = counters.unreads[feedId] ?? 0
-    counters.unreads[feedId] = Math.max(0, current + delta)
+    const next = Math.max(0, current + delta)
+    counters.unreads[feedId] = next
+    return next - current
   }
 
   /**
@@ -116,9 +118,12 @@ export const useSubscriptionsStore = defineStore('subscriptions', () => {
     try {
       const icon = await api.getFeedIcon(feedId)
       if (!icon?.data) return null
-      const uri = icon.data.startsWith('data:')
-        ? icon.data
-        : `data:${icon.mime_type || 'image/png'};base64,${icon.data}`
+      const raw = icon.data.trim()
+      const uri = raw.startsWith('data:')
+        ? raw
+        : /^[^;,\s]+;base64,/i.test(raw)
+          ? `data:${raw}`
+          : `data:${icon.mime_type || 'image/png'};base64,${raw}`
       icons[feedId] = uri
       return uri
     } catch {
@@ -222,11 +227,13 @@ export const useSubscriptionsStore = defineStore('subscriptions', () => {
   }
 
   /**
-   * Marks all entries in the active scope (`feed`, `category`, or global user) as read.
+   * Marks all entries in the active scope (`feed`, `category`, or global `all`/`unread`) as read.
+   * No-ops on `starred` or `history` views to prevent accidentally wiping the entire account.
    */
   async function markScopeAsRead(scope: ScopeTarget): Promise<void> {
     const api = authStore.api
     if (!api) return
+    if (scope.type === 'starred' || scope.type === 'history') return
 
     if (scope.type === 'feed') {
       await api.markFeedAsRead(scope.feedId)
@@ -248,6 +255,18 @@ export const useSubscriptionsStore = defineStore('subscriptions', () => {
         counters.unreads[Number(key)] = 0
       }
     }
+  }
+
+  /** Clears all cached subscription, counter, and icon state (e.g. on logout/account switch). */
+  function resetState(): void {
+    categories.value = []
+    feeds.value = []
+    counters.reads = {}
+    counters.unreads = {}
+    for (const key of Object.keys(icons)) {
+      delete icons[Number(key)]
+    }
+    isLoading.value = false
   }
 
   return {
@@ -275,5 +294,6 @@ export const useSubscriptionsStore = defineStore('subscriptions', () => {
     updateFeed,
     deleteFeed,
     markScopeAsRead,
+    resetState,
   }
 })

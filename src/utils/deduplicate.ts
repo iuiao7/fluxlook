@@ -2,18 +2,18 @@ import type { DeduplicateMode, MinifluxEntry } from '@/types'
 
 /**
  * Extracts the normalized deduplication key for a single entry.
- * Returns `null` when the target field is empty or whitespace-only so entries
+ * Returns `null` when the target field is missing, nullish, or whitespace-only so entries
  * lacking metadata are never collapsed together as false duplicates.
  */
 function extractKey(entry: MinifluxEntry, mode: Exclude<DeduplicateMode, 'none'>): string | null {
   const raw =
     mode === 'hash'
-      ? entry.hash
+      ? (entry.hash ?? '')
       : mode === 'title'
-        ? entry.title.toLowerCase()
-        : entry.url
+        ? (entry.title ?? '').toLowerCase()
+        : (entry.url ?? '')
 
-  const normalized = raw.trim()
+  const normalized = String(raw).trim()
   return normalized.length > 0 ? normalized : null
 }
 

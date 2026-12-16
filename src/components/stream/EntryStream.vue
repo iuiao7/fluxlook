@@ -75,9 +75,13 @@ function handleSelectEntry(id: number): void {
 }
 
 async function handleMarkAllRead(): Promise<void> {
-  await subscriptionsStore.markScopeAsRead(entriesStore.activeScope)
-  entriesStore.markAllLoadedAsReadLocally()
-  showToast(t('stream.markAllRead'), 'success')
+  try {
+    await subscriptionsStore.markScopeAsRead(entriesStore.activeScope)
+    entriesStore.markAllLoadedAsReadLocally()
+    showToast(t('stream.markAllRead'), 'success')
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : 'Failed to mark all as read', 'error')
+  }
 }
 
 watch(
@@ -101,6 +105,7 @@ defineExpose({
     <StreamHeader
       ref="headerRef"
       :title="scopeTitle"
+      :scope-type="entriesStore.activeScope.type"
       :total-count="entriesStore.total"
       :view-mode="currentViewMode"
       :search-query="entriesStore.filters.search"

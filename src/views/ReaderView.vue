@@ -21,14 +21,17 @@ import EntryReader from '@/components/reader/EntryReader.vue'
 import FeedSidebar from '@/components/sidebar/FeedSidebar.vue'
 import EntryStream from '@/components/stream/EntryStream.vue'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
+import { useToast } from '@/composables/useToast'
 import { useEntriesStore } from '@/stores/entries'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
 import type { MinifluxFeed } from '@/types'
+import { sanitizeExternalUrl } from '@/utils/url'
 
 const subscriptionsStore = useSubscriptionsStore()
 const entriesStore = useEntriesStore()
 const preferencesStore = usePreferencesStore()
+const { showToast } = useToast()
 
 const mobilePane = ref<MobilePane>('stream')
 const tabletDrawerOpen = ref(false)
@@ -85,12 +88,12 @@ useKeyboardShortcuts(
       }
     },
     openOriginal: () => {
-      const url = entriesStore.activeEntry?.url
-      if (!url) return
+      const safeUrl = sanitizeExternalUrl(entriesStore.activeEntry?.url)
+      if (!safeUrl) return
       if (preferencesStore.reading.openOriginalInNewTab) {
-        window.open(url, '_blank', 'noopener,noreferrer')
+        window.open(safeUrl, '_blank', 'noopener,noreferrer')
       } else {
-        window.location.assign(url)
+        window.location.assign(safeUrl)
       }
     },
     refresh: () => {
@@ -110,7 +113,11 @@ useKeyboardShortcuts(
 )
 
 onMounted(async () => {
-  await Promise.all([subscriptionsStore.fetchAll(), entriesStore.loadEntries(true)])
+  try {
+    await Promise.all([subscriptionsStore.fetchAll(), entriesStore.loadEntries(true)])
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : 'Failed to initialize workspace', 'error')
+  }
 })
 </script>
 

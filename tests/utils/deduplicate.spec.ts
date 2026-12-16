@@ -57,4 +57,15 @@ describe('deduplicateEntries', () => {
     expect(deduplicateEntries(entries, 'title').map((e) => e.id)).toEqual([1, 2])
     expect(deduplicateEntries(entries, 'url').map((e) => e.id)).toEqual([1, 2])
   })
+
+  it('does not throw when deduplication fields are null or undefined at runtime', () => {
+    const entries = [
+      makeEntry({ id: 1, title: null as unknown as string, url: undefined as unknown as string }),
+      makeEntry({ id: 2, hash: undefined as unknown as string, title: 'Valid' }),
+    ]
+
+    expect(deduplicateEntries(entries, 'title').map((e) => e.id)).toEqual([1, 2])
+    expect(deduplicateEntries(entries, 'url').map((e) => e.id)).toEqual([1, 2])
+    expect(deduplicateEntries(entries, 'hash').map((e) => e.id)).toEqual([1, 2])
+  })
 })

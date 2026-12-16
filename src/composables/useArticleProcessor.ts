@@ -79,7 +79,7 @@ function estimateReadingMinutes(text: string): number {
 
 const FORBIDDEN_TAGS = 'script, style, iframe, object, embed, form, input, button, link, meta, base'
 
-function isSafeUrl(rawUrl: string, attrName: 'href' | 'src'): boolean {
+function isSafeUrl(rawUrl: string, attrName: 'href' | 'src' | 'xlink:href' | 'poster' | 'action'): boolean {
   const normalized = rawUrl.replace(/[\u0000-\u0020]+/g, '').toLowerCase()
   if (!normalized || normalized.startsWith('#') || normalized.startsWith('/')) {
     return true
@@ -87,15 +87,20 @@ function isSafeUrl(rawUrl: string, attrName: 'href' | 'src'): boolean {
   if (
     normalized.startsWith('http:') ||
     normalized.startsWith('https:') ||
-    normalized.startsWith('mailto:') ||
-    normalized.startsWith('tel:')
+    ((attrName === 'href' || attrName === 'xlink:href') &&
+      (normalized.startsWith('mailto:') || normalized.startsWith('tel:')))
   ) {
     return true
   }
-  if (attrName === 'src' && normalized.startsWith('data:image/')) {
+  if ((attrName === 'src' || attrName === 'poster') && normalized.startsWith('data:image/')) {
     return true
   }
   return !/^[a-z][a-z0-9+.-]*:/i.test(normalized)
+}
+
+function isSafeSrcset(rawSrcset: string): boolean {
+  const candidates = rawSrcset.split(',').map((part) => part.trim().split(/\s+/)[0] ?? '')
+  return candidates.every((candidate) => !candidate || isSafeUrl(candidate, 'src'))
 }
 
 function getPurifier() {
@@ -142,7 +147,17 @@ export function processArticleHtml(rawHtml: string, baseUrl?: string): Processed
       if (name.startsWith('on') || name === 'style' || name === 'srcdoc' || name === 'formaction') {
         el.removeAttribute(attr.name)
       }
-      if ((name === 'href' || name === 'src') && !isSafeUrl(attr.value, name)) {
+      if (
+        (name === 'href' ||
+          name === 'src' ||
+          name === 'xlink:href' ||
+          name === 'poster' ||
+          name === 'action') &&
+        !isSafeUrl(attr.value, name)
+      ) {
+        el.removeAttribute(attr.name)
+      }
+      if (name === 'srcset' && !isSafeSrcset(attr.value)) {
         el.removeAttribute(attr.name)
       }
     }

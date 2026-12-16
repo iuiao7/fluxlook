@@ -84,6 +84,9 @@ export class MockReaderApi implements ReaderApi {
   }
 
   public async deleteCategory(categoryId: number): Promise<void> {
+    if (this.feeds.some((f) => f.category.id === categoryId)) {
+      throw new Error('Category still contains feeds')
+    }
     this.categories = this.categories.filter((c) => c.id !== categoryId)
   }
 
@@ -113,8 +116,10 @@ export class MockReaderApi implements ReaderApi {
   }
 
   public async createFeed(payload: CreateFeedPayload): Promise<number> {
-    const category =
-      this.categories.find((c) => c.id === payload.category_id) ?? this.categories[0]!
+    const category = this.categories.find((c) => c.id === payload.category_id) ?? this.categories[0]
+    if (!category) {
+      throw new Error('No categories available')
+    }
     const id = ++this.nextId
     const hostname = (() => {
       try {
@@ -209,10 +214,18 @@ export class MockReaderApi implements ReaderApi {
   }
 
   public async exportOpml(): Promise<string> {
+    const escapeXml = (val: string) =>
+      val
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;')
+
     const outlines = this.feeds
       .map(
         (f) =>
-          `    <outline text="${f.title}" title="${f.title}" type="rss" xmlUrl="${f.feed_url}" htmlUrl="${f.site_url}"/>`,
+          `    <outline text="${escapeXml(f.title)}" title="${escapeXml(f.title)}" type="rss" xmlUrl="${escapeXml(f.feed_url)}" htmlUrl="${escapeXml(f.site_url)}"/>`,
       )
       .join('\n')
     return `<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n  <body>\n${outlines}\n  </body>\n</opml>`

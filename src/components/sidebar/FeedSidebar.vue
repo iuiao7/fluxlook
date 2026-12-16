@@ -12,6 +12,7 @@ export default {}
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useI18n } from '@/composables/useI18n'
+import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { useEntriesStore } from '@/stores/entries'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -34,6 +35,7 @@ const subscriptionsStore = useSubscriptionsStore()
 const entriesStore = useEntriesStore()
 const preferencesStore = usePreferencesStore()
 const { t } = useI18n()
+const { showToast } = useToast()
 
 const feedsByCategory = computed(() => {
   const map = new Map<number, MinifluxFeed[]>()
@@ -52,8 +54,13 @@ async function handleSelectScope(scope: ScopeTarget): Promise<void> {
 }
 
 async function handleRefreshAll(): Promise<void> {
-  await subscriptionsStore.refreshAll()
-  await entriesStore.loadEntries(true)
+  try {
+    await subscriptionsStore.refreshAll()
+    await entriesStore.loadEntries(true)
+    showToast(t('sidebar.refreshAll'), 'success')
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : 'Refresh failed', 'error')
+  }
 }
 </script>
 

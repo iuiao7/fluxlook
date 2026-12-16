@@ -46,4 +46,19 @@ describe('MockReaderApi', () => {
     const afterDelete = await api.getFeeds()
     expect(afterDelete.some((f) => f.id === newId)).toBe(false)
   })
+
+  it('escapes XML characters in exportOpml and prevents orphaning feeds on deleteCategory', async () => {
+    const api = createReaderApi({ mode: 'demo', serverUrl: 'demo://local' })
+    const categories = await api.getCategories()
+
+    await api.createFeed({
+      feed_url: 'https://example.org/rss?a=1&b=2',
+      category_id: categories[0]!.id,
+    })
+
+    const opml = await api.exportOpml()
+    expect(opml).toContain('a=1&amp;b=2')
+
+    await expect(api.deleteCategory(categories[0]!.id)).rejects.toThrow()
+  })
 })

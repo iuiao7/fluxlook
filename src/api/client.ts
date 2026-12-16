@@ -124,7 +124,11 @@ export class MinifluxClient {
     } = options
 
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+    let timedOut = false
+    const timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, timeoutMs)
 
     const onExternalAbort = () => controller.abort()
     if (signal) {
@@ -177,6 +181,9 @@ export class MinifluxClient {
     } catch (error) {
       if (error instanceof ApiError) throw error
       if (error instanceof DOMException && error.name === 'AbortError') {
+        if (timedOut) {
+          throw new ApiError(0, 'Request timeout')
+        }
         throw error
       }
       const message = error instanceof Error ? error.message : 'Network request failed'

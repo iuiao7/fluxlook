@@ -7,12 +7,15 @@ describe('useAutoMarkRead', () => {
   it('calls onMarkIds when an unread entry scrolls past the top of the container', () => {
     let observerCallback: IntersectionObserverCallback | null = null
 
+    const observeSpy = vi.fn()
+    const unobserveSpy = vi.fn()
+
     class MockIntersectionObserver {
       public constructor(cb: IntersectionObserverCallback) {
         observerCallback = cb
       }
-      public observe() {}
-      public unobserve() {}
+      public observe = observeSpy
+      public unobserve = unobserveSpy
       public disconnect() {}
     }
 
@@ -37,6 +40,8 @@ describe('useAutoMarkRead', () => {
 
     const vm = wrapper.vm as unknown as { observeEntry: (el: HTMLElement | null, id: number) => void }
     vm.observeEntry(itemEl, 42)
+    vm.observeEntry(itemEl, 42)
+    expect(observeSpy).toHaveBeenCalledTimes(1)
 
     expect(observerCallback).not.toBeNull()
     observerCallback!(
@@ -64,6 +69,9 @@ describe('useAutoMarkRead', () => {
       {} as IntersectionObserver,
     )
     expect(onMarkIds).toHaveBeenCalledTimes(1)
+
+    vm.observeEntry(null, 42)
+    expect(unobserveSpy).toHaveBeenCalledWith(itemEl)
 
     wrapper.unmount()
     vi.unstubAllGlobals()

@@ -6,7 +6,9 @@ describe('processArticleHtml', () => {
     const dirty = `
       <style>body { display: none; }</style>
       <p onclick="alert(1)">Hello <a href="javascript:alert(2)">Bad</a> <a href="https://vuejs.org">Vue</a></p>
-      <img src="https://example.com/pic.jpg" alt="Pic" onerror="alert(3)" />
+      <img src="https://example.com/pic.jpg" srcset="javascript:alert(4)" alt="Pic" onerror="alert(3)" />
+      <video poster="javascript:alert(5)"></video>
+      <svg><a xlink:href="javascript:alert(6)">bad</a></svg>
       <script>window.pwned = true</script>
     `
     const result = processArticleHtml(dirty, 'https://example.com/post')

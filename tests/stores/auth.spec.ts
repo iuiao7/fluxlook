@@ -1,6 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuthStore } from '@/stores/auth'
+import { useEntriesStore } from '@/stores/entries'
+import { useSubscriptionsStore } from '@/stores/subscriptions'
 
 describe('useAuthStore', () => {
   beforeEach(() => {
@@ -54,5 +56,45 @@ describe('useAuthStore', () => {
     auth.logout()
     expect(auth.isAuthenticated).toBe(false)
     expect(auth.isDemoMode).toBe(false)
+  })
+
+  it('clears subscriptions and entries stores on logout and preserves credentials on transient network error', async () => {
+    const auth = useAuthStore()
+    const subs = useSubscriptionsStore()
+    const entries = useEntriesStore()
+
+    await auth.enterDemoMode()
+    await subs.fetchAll()
+    await entries.loadEntries(true)
+    expect(subs.feeds.length).toBeGreaterThan(0)
+    expect(entries.rawItems.length).toBeGreaterThan(0)
+
+    auth.logout()
+    expect(subs.feeds).toEqual([])
+    expect(subs.categories).toEqual([])
+    expect(entries.rawItems).toEqual([])
+    expect(entries.activeEntryId).toBeNull()
+
+    // Save token credentials and simulate transient network error on restoreSession
+    localStorage.setItem(
+      'fluxbook:auth',
+      JSON.stringify({ mode: 'token', serverUrl: 'https://rss.example.com', token: 'keep-me' }),
+    )
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNRESET')))
+
+    const restored = await auth.restoreSession()
+    expect(restored).toBe(false)
+    expect(localStorage.getItem('fluxbook:auth')).toContain('keep-me')
+
+    // 401 Unauthorized must wipe stored credentials
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error_message: 'Unauthorized' }), { status: 401 }),
+      ),
+    )
+    const restoredAfter401 = await auth.restoreSession()
+    expect(restoredAfter401).toBe(false)
+    expect(localStorage.getItem('fluxbook:auth')).toBeNull()
   })
 })

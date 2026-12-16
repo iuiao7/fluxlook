@@ -16,6 +16,7 @@ import { useToast } from '@/composables/useToast'
 import { useEntriesStore } from '@/stores/entries'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
+import { sanitizeExternalUrl } from '@/utils/url'
 import ReaderCanvas from './ReaderCanvas.vue'
 import ReaderToolbar from './ReaderToolbar.vue'
 
@@ -86,11 +87,12 @@ function stepEntry(delta: -1 | 1): void {
 }
 
 function handleOpenOriginal(): void {
-  if (!entry.value?.url) return
+  const safeUrl = sanitizeExternalUrl(entry.value?.url)
+  if (!safeUrl) return
   if (preferencesStore.reading.openOriginalInNewTab) {
-    window.open(entry.value.url, '_blank', 'noopener,noreferrer')
+    window.open(safeUrl, '_blank', 'noopener,noreferrer')
   } else {
-    window.location.assign(entry.value.url)
+    window.location.assign(safeUrl)
   }
 }
 

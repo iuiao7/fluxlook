@@ -16,7 +16,7 @@ export function useAutoMarkRead(
 ) {
   let observer: IntersectionObserver | null = null
   const elementToId = new WeakMap<Element, number>()
-  const observedElements = new Set<Element>()
+  const idToElement = new Map<number, Element>()
 
   function teardown(): void {
     observer?.disconnect()
@@ -50,7 +50,7 @@ export function useAutoMarkRead(
       { root, threshold: 0 },
     )
 
-    for (const el of observedElements) {
+    for (const el of idToElement.values()) {
       observer.observe(el)
     }
   }
@@ -70,16 +70,33 @@ export function useAutoMarkRead(
    * Registers or unregisters an entry DOM element for scroll-past observation.
    */
   function observeEntry(el: HTMLElement | null, entryId: number): void {
-    if (!el) return
-    elementToId.set(el, entryId)
-    observedElements.add(el)
+    const previous = idToElement.get(entryId)
+    if (el === null) {
+      if (previous) {
+        observer?.unobserve(previous)
+        elementToId.delete(previous)
+        idToElement.delete(entryId)
+      }
+      return
+    }
+
+    if (previous === el) {
+      return
+    }
+    if (previous) {
+      observer?.unobserve(previous)
+      elementToId.delete(previous)
+    }
+
     ensureObserver()
+    elementToId.set(el, entryId)
+    idToElement.set(entryId, el)
     observer?.observe(el)
   }
 
   tryOnScopeDispose(() => {
     teardown()
-    observedElements.clear()
+    idToElement.clear()
   })
 
   return {

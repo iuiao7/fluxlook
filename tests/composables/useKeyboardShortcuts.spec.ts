@@ -9,7 +9,7 @@ describe('useKeyboardShortcuts', () => {
     setActivePinia(createPinia())
   })
 
-  it('dispatches mapped handlers and ignores keydown when typing in inputs or blocked', () => {
+  it('dispatches mapped handlers and ignores keydown when typing in inputs or blocked', async () => {
     const nextSpy = vi.fn()
     const blocked = ref(false)
 
@@ -18,7 +18,8 @@ describe('useKeyboardShortcuts', () => {
         useKeyboardShortcuts({ nextEntry: nextSpy }, blocked)
         return {}
       },
-      template: '<div><input class="search-box" /></div>',
+      template: '<div><input class="search-box" /><div class="editable" contenteditable></div><div v-if="showDialog" role="dialog" aria-modal="true"></div></div>',
+      props: ['showDialog'],
     })
 
     const wrapper = mount(Host, { attachTo: document.body })
@@ -35,8 +36,22 @@ describe('useKeyboardShortcuts', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', ctrlKey: true, bubbles: true }))
     expect(nextSpy).toHaveBeenCalledTimes(1)
 
-    // Should ignore when modal/block flag is active
+    // Should ignore while focused in a bare contenteditable element
+    const editableEl = wrapper.find('.editable').element as HTMLElement
+    editableEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }))
+    expect(nextSpy).toHaveBeenCalledTimes(1)
+
+    // Should ignore during IME composition
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', isComposing: true, bubbles: true }))
+    expect(nextSpy).toHaveBeenCalledTimes(1)
+
+    // Should ignore when modal/block flag is active OR any [aria-modal="true"] is mounted
     blocked.value = true
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }))
+    expect(nextSpy).toHaveBeenCalledTimes(1)
+
+    blocked.value = false
+    await wrapper.setProps({ showDialog: true })
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }))
     expect(nextSpy).toHaveBeenCalledTimes(1)
 

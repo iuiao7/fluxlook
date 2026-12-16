@@ -15,12 +15,21 @@ import AppButton from '@/components/common/AppButton.vue'
 import AppModal from '@/components/common/AppModal.vue'
 import AppPopover from '@/components/common/AppPopover.vue'
 import { useI18n } from '@/composables/useI18n'
-import type { DateRangeFilter, SortDirection, StreamStatusFilter, ViewMode } from '@/types'
+import type {
+  BuiltinScopeType,
+  DateRangeFilter,
+  ScopeTarget,
+  SortDirection,
+  StreamStatusFilter,
+  ViewMode,
+} from '@/types'
 import SearchBar from './SearchBar.vue'
 
-defineProps<{
+const props = defineProps<{
   /** Active scope heading text. */
   title: string
+  /** Current scope type controlling available filters and mark-all-read action. */
+  scopeType?: ScopeTarget['type'] | BuiltinScopeType
   /** Total count returned by Miniflux for the current query. */
   totalCount: number
   /** Active view mode. */
@@ -147,7 +156,7 @@ defineExpose({
           </template>
 
           <div class="space-y-3 text-xs">
-            <div class="space-y-1">
+            <div v-if="props.scopeType !== 'unread' && props.scopeType !== 'history'" class="space-y-1">
               <p class="font-medium text-[var(--text-secondary)]">阅读状态</p>
               <div class="grid grid-cols-3 gap-1">
                 <button
@@ -210,6 +219,7 @@ defineExpose({
         </button>
 
         <button
+          v-if="props.scopeType !== 'starred' && props.scopeType !== 'history'"
           type="button"
           data-testid="mark-all-read-btn"
           class="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-hover)] cursor-pointer"

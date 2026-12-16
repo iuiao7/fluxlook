@@ -1,8 +1,10 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { createReaderApi, type ReaderApi } from '@/api'
+import { ApiError, createReaderApi, type ReaderApi } from '@/api'
 import type { AuthCredentials, MinifluxUser } from '@/types'
 import { readStorage, removeStorage, writeStorage } from '@/utils/storage'
+import { useEntriesStore } from './entries'
+import { useSubscriptionsStore } from './subscriptions'
 
 const AUTH_STORAGE_KEY = 'fluxbook:auth'
 
@@ -23,9 +25,14 @@ export const useAuthStore = defineStore('auth', () => {
   const isAuthenticated = computed<boolean>(() => credentials.value !== null && user.value !== null)
   const isDemoMode = computed<boolean>(() => credentials.value?.mode === 'demo')
 
+  function clearReaderCaches(): void {
+    useSubscriptionsStore().resetState()
+    useEntriesStore().resetState()
+  }
+
   /**
    * Authenticates against a live Miniflux instance, verifies credentials via `/v1/me`,
-   * and persists credentials to `localStorage` (`remember = true`) or `sessionStorage`.
+   * resets any stale reader caches from prior sessions, and persists credentials.
    *
    * @param nextCreds - Token or Basic credentials.
    * @param remember - Persist across browser restarts when true.
@@ -40,6 +47,7 @@ export const useAuthStore = defineStore('auth', () => {
       candidateApi.getVersion().catch(() => ''),
     ])
 
+    clearReaderCaches()
     credentials.value = nextCreds
     user.value = me
     serverVersion.value = version
@@ -57,6 +65,7 @@ export const useAuthStore = defineStore('auth', () => {
     const demoApi = createReaderApi(demoCreds)
     const [me, version] = await Promise.all([demoApi.getMe(), demoApi.getVersion()])
 
+    clearReaderCaches()
     credentials.value = demoCreds
     user.value = me
     serverVersion.value = version
@@ -67,7 +76,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * Attempts to restore a previously saved session from `sessionStorage` or `localStorage`.
-   * Clears invalid/expired credentials silently if validation fails.
+   * Only wipes saved credentials when Miniflux explicitly rejects them (`401 Unauthorized`),
+   * preserving credentials across transient network/server outages.
    *
    * @returns `true` if session restoration succeeded.
    */
@@ -90,16 +100,19 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = me
       serverVersion.value = version
       return true
-    } catch {
-      logout()
+    } catch (error) {
+      if (error instanceof ApiError && error.isUnauthorized) {
+        logout()
+      }
       return false
     }
   }
 
   /**
-   * Clears in-memory session state and removes persisted credentials from both Web Storages.
+   * Clears in-memory session + reader caches and removes persisted credentials from Web Storage.
    */
   function logout(): void {
+    clearReaderCaches()
     credentials.value = null
     user.value = null
     serverVersion.value = ''

@@ -103,14 +103,18 @@ async function handleImportOpml(event: Event): Promise<void> {
 
 async function handleExportOpml(): Promise<void> {
   if (!authStore.api) return
-  const xml = await authStore.api.exportOpml()
-  const blob = new Blob([xml], { type: 'application/xml' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'fluxbook-subscriptions.opml'
-  link.click()
-  URL.revokeObjectURL(url)
+  try {
+    const xml = await authStore.api.exportOpml()
+    const blob = new Blob([xml], { type: 'application/xml' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'fluxbook-subscriptions.opml'
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : 'OPML export failed', 'error')
+  }
 }
 </script>
 

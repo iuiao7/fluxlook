@@ -16,6 +16,7 @@ import { useToast } from '@/composables/useToast'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { MinifluxEntry } from '@/types'
 import { formatFullDateTime } from '@/utils/date'
+import { sanitizeExternalUrl } from '@/utils/url'
 import AttachmentPlayer from './AttachmentPlayer.vue'
 import ImageLightbox from './ImageLightbox.vue'
 
@@ -32,6 +33,8 @@ const { showToast } = useToast()
 const proseRef = ref<HTMLElement | null>(null)
 const lightboxOpen = ref(false)
 const lightboxIndex = ref(0)
+
+const safeEntryUrl = computed(() => sanitizeExternalUrl(props.entry.url))
 
 const processed = computed(() => processArticleHtml(props.rawHtml, props.entry.url))
 
@@ -139,13 +142,15 @@ function handleProseClick(event: MouseEvent): void {
         class="text-2xl sm:text-[28px] font-bold tracking-tight leading-snug text-[var(--text-primary)]"
       >
         <a
-          :href="entry.url"
+          v-if="safeEntryUrl"
+          :href="safeEntryUrl"
           target="_blank"
           rel="noopener noreferrer"
           class="hover:text-[var(--accent)] transition-colors"
         >
           {{ entry.title }}
         </a>
+        <span v-else>{{ entry.title }}</span>
       </h1>
     </header>
 

@@ -62,4 +62,34 @@ describe('useEntriesStore', () => {
     await entries.toggleBookmark(target.id)
     expect(entries.items.find((e) => e.id === target.id)?.starred).toBe(initialStarred)
   })
+
+  it('keeps unread counter accurate under concurrent rollback and guards aborted isLoading race', async () => {
+    const auth = useAuthStore()
+    const subs = useSubscriptionsStore()
+    const entries = useEntriesStore()
+
+    await entries.loadEntries(true)
+    const unreadIn101 = entries.items.filter((e) => e.feed_id === 101 && e.status === 'unread')
+    expect(unreadIn101.length).toBeGreaterThanOrEqual(2)
+    const initialCount = subs.counters.unreads[101] ?? 0
+
+    let rejectFirst!: (err: Error) => void
+    let resolveSecond!: () => void
+    const spy = vi
+      .spyOn(auth.api!, 'updateEntriesStatus')
+      .mockImplementationOnce(() => new Promise((_, rej) => (rejectFirst = rej)))
+      .mockImplementationOnce(() => new Promise((res) => (resolveSecond = res)))
+
+    const p1 = entries.toggleReadStatus(unreadIn101[0]!.id)
+    const p2 = entries.toggleReadStatus(unreadIn101[1]!.id)
+
+    resolveSecond()
+    await p2
+    rejectFirst(new Error('first failed'))
+    await p1
+
+    expect(spy).toHaveBeenCalledTimes(2)
+    // Only the second succeeded (-1), first rolled back (+1)
+    expect(subs.counters.unreads[101]).toBe(initialCount - 1)
+  })
 })

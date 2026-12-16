@@ -8,13 +8,18 @@ function isEditableElement(target: EventTarget | null): boolean {
   const tag = target.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
   if (target.isContentEditable) return true
-  return target.closest('[contenteditable="true"]') !== null
+  const editableAncestor = target.closest('[contenteditable]')
+  if (editableAncestor) {
+    const val = editableAncestor.getAttribute('contenteditable')?.toLowerCase()
+    return val !== 'false'
+  }
+  return false
 }
 
 /**
  * Registers global reader keyboard shortcuts mapped from `preferencesStore.shortcuts`.
  * Automatically ignores events when focus is inside form controls, contenteditable regions,
- * when modifier keys are held, or when `isBlocked` (e.g. an open modal) is `true`.
+ * IME composition, modifier keys, `isBlocked`, or any open `[aria-modal="true"]` overlay.
  *
  * @param handlers - Action handler callbacks keyed by `ShortcutAction`.
  * @param isBlocked - Reactive boolean suppressing shortcuts while overlays are open.
@@ -26,7 +31,11 @@ export function useKeyboardShortcuts(
   const preferencesStore = usePreferencesStore()
 
   useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+    if (event.isComposing) return
     if (unref(isBlocked)) return
+    if (typeof document !== 'undefined' && document.querySelector('[aria-modal="true"]') !== null) {
+      return
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return
     if (isEditableElement(event.target)) return
 

@@ -1,5 +1,6 @@
 import { computed, reactive, ref } from 'vue'
 import { defineStore } from 'pinia'
+import { useToast } from '@/composables/useToast'
 import type {
   EntryQueryParams,
   EntryStatus,
@@ -23,6 +24,7 @@ export const useEntriesStore = defineStore('entries', () => {
   const authStore = useAuthStore()
   const subscriptionsStore = useSubscriptionsStore()
   const preferencesStore = usePreferencesStore()
+  const { showToast } = useToast()
 
   const rawItems = ref<MinifluxEntry[]>([])
   const total = ref(0)
@@ -31,6 +33,9 @@ export const useEntriesStore = defineStore('entries', () => {
   const isLoading = ref(false)
   const isFetchingFullText = ref(false)
   const lastError = ref<string | null>(null)
+
+  /** Tracks entries marked read locally since the last reset to prevent unread pagination offset drift. */
+  const markedReadSinceReset = ref(0)
 
   /** Cache of fetched full-text HTML keyed by entry ID, plus per-entry view toggle. */
   const fullContentCache = reactive<Record<number, string>>({})
@@ -44,6 +49,7 @@ export const useEntriesStore = defineStore('entries', () => {
   })
 
   let activeAbortController: AbortController | null = null
+  let latestRequestId = 0
 
   /** Filtered and client-deduplicated entries shown in EntryStream. */
   const items = computed<MinifluxEntry[]>(() =>
@@ -56,6 +62,12 @@ export const useEntriesStore = defineStore('entries', () => {
   )
 
   const hasMore = computed<boolean>(() => rawItems.value.length < total.value)
+
+  function isUnreadQuery(): boolean {
+    if (activeScope.value.type === 'unread') return true
+    if (activeScope.value.type === 'history') return false
+    return filters.status === 'unread'
+  }
 
   function buildQueryParams(offset: number): EntryQueryParams {
     const params: EntryQueryParams = {
@@ -113,7 +125,7 @@ export const useEntriesStore = defineStore('entries', () => {
 
   /**
    * Fetches entries from Miniflux for the active scope and filters.
-   * Aborts any in-flight list request when resetting.
+   * Aborts any in-flight list request when resetting and guards `isLoading` with a monotonic request ID.
    *
    * @param reset - When `true`, clears existing entries and fetches from offset `0`.
    */
@@ -124,9 +136,15 @@ export const useEntriesStore = defineStore('entries', () => {
     if (reset) {
       activeAbortController?.abort()
       activeAbortController = new AbortController()
+      markedReadSinceReset.value = 0
     }
+    const requestId = ++latestRequestId
     const signal = activeAbortController?.signal
-    const offset = reset ? 0 : rawItems.value.length
+    const offset = reset
+      ? 0
+      : isUnreadQuery()
+        ? Math.max(0, rawItems.value.length - markedReadSinceReset.value)
+        : rawItems.value.length
 
     isLoading.value = true
     lastError.value = null
@@ -142,6 +160,8 @@ export const useEntriesStore = defineStore('entries', () => {
         response = await api.getEntries(params, signal)
       }
 
+      if (requestId !== latestRequestId) return
+
       total.value = response.total
       if (reset) {
         rawItems.value = response.entries
@@ -152,9 +172,14 @@ export const useEntriesStore = defineStore('entries', () => {
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      lastError.value = error instanceof Error ? error.message : 'Failed to load entries'
+      if (requestId !== latestRequestId) return
+      const msg = error instanceof Error ? error.message : 'Failed to load entries'
+      lastError.value = msg
+      showToast(msg, 'error')
     } finally {
-      isLoading.value = false
+      if (requestId === latestRequestId) {
+        isLoading.value = false
+      }
     }
   }
 
@@ -176,7 +201,8 @@ export const useEntriesStore = defineStore('entries', () => {
   }
 
   /**
-   * Optimistically marks a batch of entry IDs as `'read'` and rolls back on failure.
+   * Optimistically marks a batch of entry IDs as `'read'` and rolls back on failure
+   * using relative clamped deltas so concurrent mutations remain accurate.
    */
   async function markIdsAsRead(entryIds: number[]): Promise<boolean> {
     const api = authStore.api
@@ -187,13 +213,14 @@ export const useEntriesStore = defineStore('entries', () => {
     )
     if (changedEntries.length === 0) return true
 
-    const previousCounters = new Map<number, number>()
+    const appliedDeltas = new Map<number, number>()
     for (const entry of changedEntries) {
-      if (!previousCounters.has(entry.feed_id)) {
-        previousCounters.set(entry.feed_id, subscriptionsStore.counters.unreads[entry.feed_id] ?? 0)
-      }
       entry.status = 'read'
-      subscriptionsStore.adjustFeedUnread(entry.feed_id, -1)
+      const applied = subscriptionsStore.adjustFeedUnread(entry.feed_id, -1)
+      appliedDeltas.set(entry.feed_id, (appliedDeltas.get(entry.feed_id) ?? 0) + applied)
+    }
+    if (isUnreadQuery()) {
+      markedReadSinceReset.value += changedEntries.length
     }
 
     try {
@@ -206,16 +233,24 @@ export const useEntriesStore = defineStore('entries', () => {
       for (const entry of changedEntries) {
         entry.status = 'unread'
       }
-      for (const [feedId, prevCount] of previousCounters) {
-        subscriptionsStore.counters.unreads[feedId] = prevCount
+      if (isUnreadQuery()) {
+        markedReadSinceReset.value = Math.max(0, markedReadSinceReset.value - changedEntries.length)
       }
-      lastError.value = error instanceof Error ? error.message : 'Failed to update read status'
+      for (const [feedId, applied] of appliedDeltas) {
+        if (applied !== 0) {
+          subscriptionsStore.adjustFeedUnread(feedId, -applied)
+        }
+      }
+      const msg = error instanceof Error ? error.message : 'Failed to update read status'
+      lastError.value = msg
+      showToast(msg, 'error')
       return false
     }
   }
 
   /**
-   * Optimistically toggles read/unread status for a single entry, rolling back on API failure.
+   * Optimistically toggles read/unread status for a single entry, rolling back on API failure
+   * via the exact clamped counter delta applied.
    */
   async function toggleReadStatus(entryId: number): Promise<boolean> {
     const api = authStore.api
@@ -224,18 +259,36 @@ export const useEntriesStore = defineStore('entries', () => {
 
     const prevStatus: EntryStatus = entry.status
     const nextStatus: EntryStatus = prevStatus === 'unread' ? 'read' : 'unread'
-    const prevUnreadCount = subscriptionsStore.counters.unreads[entry.feed_id] ?? 0
 
     entry.status = nextStatus
-    subscriptionsStore.adjustFeedUnread(entry.feed_id, nextStatus === 'read' ? -1 : 1)
+    const appliedDelta = subscriptionsStore.adjustFeedUnread(
+      entry.feed_id,
+      nextStatus === 'read' ? -1 : 1,
+    )
+    if (isUnreadQuery()) {
+      markedReadSinceReset.value = Math.max(
+        0,
+        markedReadSinceReset.value + (nextStatus === 'read' ? 1 : -1),
+      )
+    }
 
     try {
       await api.updateEntriesStatus([entryId], nextStatus)
       return true
     } catch (error) {
       entry.status = prevStatus
-      subscriptionsStore.counters.unreads[entry.feed_id] = prevUnreadCount
-      lastError.value = error instanceof Error ? error.message : 'Failed to toggle read status'
+      if (appliedDelta !== 0) {
+        subscriptionsStore.adjustFeedUnread(entry.feed_id, -appliedDelta)
+      }
+      if (isUnreadQuery()) {
+        markedReadSinceReset.value = Math.max(
+          0,
+          markedReadSinceReset.value + (nextStatus === 'read' ? -1 : 1),
+        )
+      }
+      const msg = error instanceof Error ? error.message : 'Failed to toggle read status'
+      lastError.value = msg
+      showToast(msg, 'error')
       return false
     }
   }
@@ -256,7 +309,9 @@ export const useEntriesStore = defineStore('entries', () => {
       return true
     } catch (error) {
       entry.starred = prevStarred
-      lastError.value = error instanceof Error ? error.message : 'Failed to toggle bookmark'
+      const msg = error instanceof Error ? error.message : 'Failed to toggle bookmark'
+      lastError.value = msg
+      showToast(msg, 'error')
       return false
     }
   }
@@ -283,7 +338,9 @@ export const useEntriesStore = defineStore('entries', () => {
       fullContentCache[entryId] = content
       showingFullContent[entryId] = true
     } catch (error) {
-      lastError.value = error instanceof Error ? error.message : 'Failed to fetch full content'
+      const msg = error instanceof Error ? error.message : 'Failed to fetch full content'
+      lastError.value = msg
+      showToast(msg, 'error')
     } finally {
       isFetchingFullText.value = false
     }
@@ -299,7 +356,8 @@ export const useEntriesStore = defineStore('entries', () => {
       await api.saveEntry(entryId)
       return true
     } catch (error) {
-      lastError.value = error instanceof Error ? error.message : 'Failed to save entry'
+      const msg = error instanceof Error ? error.message : 'Failed to save entry'
+      lastError.value = msg
       return false
     }
   }
@@ -310,6 +368,30 @@ export const useEntriesStore = defineStore('entries', () => {
       if (entry.status === 'unread') {
         entry.status = 'read'
       }
+    }
+  }
+
+  /** Clears all entries, selection, and cached scraped content (e.g. on logout/account switch). */
+  function resetState(): void {
+    activeAbortController?.abort()
+    activeAbortController = null
+    latestRequestId++
+    rawItems.value = []
+    total.value = 0
+    activeScope.value = { type: 'unread' }
+    activeEntryId.value = null
+    isLoading.value = false
+    isFetchingFullText.value = false
+    lastError.value = null
+    markedReadSinceReset.value = 0
+    filters.status = 'unread'
+    filters.search = ''
+    filters.dateRange = 'all'
+    for (const key of Object.keys(fullContentCache)) {
+      delete fullContentCache[Number(key)]
+    }
+    for (const key of Object.keys(showingFullContent)) {
+      delete showingFullContent[Number(key)]
     }
   }
 
@@ -338,5 +420,6 @@ export const useEntriesStore = defineStore('entries', () => {
     fetchFullContent,
     saveToIntegration,
     markAllLoadedAsReadLocally,
+    resetState,
   }
 })

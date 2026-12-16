@@ -42,6 +42,8 @@ async function handleRefreshErrored(): Promise<void> {
   try {
     const count = await subscriptionsStore.refreshErroredFeeds()
     showToast(`Refreshed ${count} feeds`, 'success')
+  } catch (error) {
+    showToast(error instanceof Error ? error.message : 'Refresh failed', 'error')
   } finally {
     isWorking.value = false
   }
