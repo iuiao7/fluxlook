@@ -42,16 +42,16 @@
 }
 
 .flux-prose a {
-  color: var(--accent);
+  color: var(--brand);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--brand) 45%, transparent);
   text-underline-offset: 3px;
   transition: color 0.15s ease, text-decoration-color 0.15s ease;
 }
 
 .flux-prose a:hover {
-  color: var(--accent-hover);
-  text-decoration-color: var(--accent-hover);
+  color: var(--brand-hover);
+  text-decoration-color: var(--brand-hover);
 }
 
 .flux-prose ul,
@@ -75,7 +75,7 @@
 .flux-prose blockquote {
   margin: 1.25em 0;
   padding: 0.25em 0 0.25em 1em;
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--brand);
   color: var(--text-secondary);
 }
 

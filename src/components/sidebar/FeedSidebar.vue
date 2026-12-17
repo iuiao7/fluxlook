@@ -11,6 +11,10 @@ export default {}
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
+import AppTooltip from '@/components/common/AppTooltip.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
@@ -67,69 +71,92 @@ async function handleRefreshAll(): Promise<void> {
 <template>
   <div class="h-full flex flex-col">
     <!-- Top Brand & Quick Toolbar -->
-    <header class="h-12 px-3.5 flex items-center justify-between border-b border-[var(--border-hairline)] shrink-0">
+    <header class="h-12 px-3.5 flex items-center justify-between border-b border-border shrink-0">
       <div class="flex items-center gap-2 min-w-0">
-        <div class="w-6 h-6 rounded-lg bg-[var(--accent)] text-white flex items-center justify-center shrink-0">
+        <div class="w-6 h-6 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-xs">
           <Icon icon="mingcute:rss-2-line" class="w-3.5 h-3.5" />
         </div>
         <span class="text-sm font-semibold tracking-tight truncate">{{ t('app.name') }}</span>
-        <span
-          v-if="authStore.isDemoMode"
-          class="px-1.5 py-0.5 text-[10px] font-medium rounded bg-[var(--accent-soft)] text-[var(--accent)] shrink-0"
-        >
+        <Badge v-if="authStore.isDemoMode" variant="secondary" class="text-[10px] px-1.5 py-0 h-4 shrink-0">
           {{ t('sidebar.demoBadge') }}
-        </span>
+        </Badge>
       </div>
 
       <div class="flex items-center gap-0.5">
-        <button
-          type="button"
-          class="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-          :title="t('sidebar.refreshAll')"
-          @click="handleRefreshAll"
-        >
-          <Icon icon="mingcute:refresh-2-line" class="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          class="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-          :title="t('sidebar.subscribe')"
-          @click="emit('openSubscribe')"
-        >
-          <Icon icon="mingcute:add-line" class="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          class="hidden lg:inline-flex p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-          :title="t('sidebar.collapse')"
-          @click="preferencesStore.sidebarCollapsed = true"
-        >
-          <Icon icon="mingcute:layout-leftbar-close-line" class="w-4 h-4" />
-        </button>
+        <AppTooltip :content="t('sidebar.settings')">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            data-testid="open-settings-btn"
+            class="text-muted-foreground hover:text-foreground"
+            :aria-label="t('sidebar.settings')"
+            @click="emit('openSettings')"
+          >
+            <Icon icon="mingcute:settings-3-line" class="w-4 h-4" />
+          </Button>
+        </AppTooltip>
+        <AppTooltip :content="t('sidebar.refreshAll')">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="text-muted-foreground hover:text-foreground"
+            :aria-label="t('sidebar.refreshAll')"
+            @click="handleRefreshAll"
+          >
+            <Icon icon="mingcute:refresh-2-line" class="w-4 h-4" />
+          </Button>
+        </AppTooltip>
+        <AppTooltip :content="t('sidebar.subscribe')">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="text-muted-foreground hover:text-foreground"
+            :aria-label="t('sidebar.subscribe')"
+            @click="emit('openSubscribe')"
+          >
+            <Icon icon="mingcute:add-line" class="w-4 h-4" />
+          </Button>
+        </AppTooltip>
+        <AppTooltip :content="t('sidebar.collapse')">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="hidden lg:inline-flex text-muted-foreground hover:text-foreground"
+            :aria-label="t('sidebar.collapse')"
+            @click="preferencesStore.sidebarCollapsed = true"
+          >
+            <Icon icon="mingcute:layout-leftbar-close-line" class="w-4 h-4" />
+          </Button>
+        </AppTooltip>
       </div>
     </header>
 
     <!-- Scrollable Navigation -->
-    <div class="flex-1 overflow-y-auto px-2.5 py-3 space-y-5">
+    <div class="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
       <ScopeNav
         :active-scope="entriesStore.activeScope"
         :total-unread="subscriptionsStore.totalUnread"
         @select-scope="handleSelectScope"
       />
 
+      <Separator />
+
       <div class="space-y-1.5">
         <div class="flex items-center justify-between px-2">
-          <span class="text-[11px] font-semibold text-[var(--text-tertiary)]">
+          <span class="text-xs font-medium text-muted-foreground">
             {{ t('sidebar.categories') }}
           </span>
-          <button
-            type="button"
-            class="p-0.5 rounded text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
-            :title="t('sidebar.addCategory')"
-            @click="emit('openCategories')"
-          >
-            <Icon icon="mingcute:add-circle-line" class="w-3.5 h-3.5" />
-          </button>
+          <AppTooltip :content="t('sidebar.addCategory')">
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              class="text-muted-foreground hover:text-foreground"
+              :aria-label="t('sidebar.addCategory')"
+              @click="emit('openCategories')"
+            >
+              <Icon icon="mingcute:add-circle-line" class="w-3.5 h-3.5" />
+            </Button>
+          </AppTooltip>
         </div>
 
         <div class="space-y-1">
@@ -147,28 +174,20 @@ async function handleRefreshAll(): Promise<void> {
     </div>
 
     <!-- Bottom Utility Footer -->
-    <footer class="px-3 py-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs text-[var(--text-secondary)] shrink-0">
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+    <footer class="px-2.5 py-2 border-t border-border flex items-center justify-between gap-1 shrink-0">
+      <Button
+        variant="ghost"
+        size="sm"
+        class="w-full justify-start text-muted-foreground hover:text-foreground gap-1.5"
         @click="emit('openBatchManage')"
       >
         <Icon icon="mingcute:list-check-2-line" class="w-4 h-4" />
         <span>{{ t('sidebar.manage') }}</span>
         <span
           v-if="subscriptionsStore.erroredFeeds.length > 0"
-          class="w-1.5 h-1.5 rounded-full bg-[var(--color-danger)]"
+          class="ml-auto w-1.5 h-1.5 rounded-full bg-destructive"
         />
-      </button>
-
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
-        @click="emit('openSettings')"
-      >
-        <Icon icon="mingcute:settings-3-line" class="w-4 h-4" />
-        <span>{{ t('sidebar.settings') }}</span>
-      </button>
+      </Button>
     </footer>
   </div>
 </template>

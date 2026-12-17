@@ -18,12 +18,14 @@ describe('usePreferencesStore', () => {
     prefs.typography.maxWidth = 74
     prefs.typography.fontFamily = 'Georgia, serif'
     prefs.reading.deduplicateMode = 'title'
+    prefs.reading.autoMarkReadOnHover = true
 
     const exported = prefs.exportSettingsJson()
 
     const freshPinia = createPinia()
     setActivePinia(freshPinia)
     const restored = usePreferencesStore()
+    expect(restored.reading.autoMarkReadOnHover).toBe(false)
     const ok = restored.importSettingsJson(exported)
 
     expect(ok).toBe(true)
@@ -34,7 +36,9 @@ describe('usePreferencesStore', () => {
     expect(restored.typography.maxWidth).toBe(74)
     expect(restored.typography.fontFamily).toBe('Georgia, serif')
     expect(restored.reading.deduplicateMode).toBe('title')
+    expect(restored.reading.autoMarkReadOnHover).toBe(true)
     expect(resolveFontFamilyCss(restored.appearance.uiFontFamily)).toBe("'LXGW WenKai', sans-serif")
+    expect(resolveFontFamilyCss('PingFang SC')).toBe("'PingFang SC', sans-serif")
 
     expect(restored.importSettingsJson('{not-valid-json')).toBe(false)
   })

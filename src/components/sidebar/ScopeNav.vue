@@ -10,6 +10,7 @@ export default {}
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
+import { Badge } from '@/components/ui/badge'
 import { useI18n, type I18nKey } from '@/composables/useI18n'
 import type { BuiltinScopeType, ScopeTarget } from '@/types'
 
@@ -42,21 +43,21 @@ const scopes = computed<Array<{ type: BuiltinScopeType; labelKey: I18nKey; icon:
       type="button"
       :data-testid="`scope-${item.type}`"
       :class="[
-        'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium transition-colors cursor-pointer select-none',
+        'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer select-none',
         activeScope.type === item.type
-          ? 'bg-[var(--bg-active)] text-[var(--accent)]'
-          : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]',
+          ? 'bg-background text-primary shadow-xs border border-border/70'
+          : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground border border-transparent',
       ]"
       @click="emit('selectScope', { type: item.type })"
     >
       <Icon :icon="item.icon" class="w-4 h-4 shrink-0" />
       <span class="flex-1 text-left">{{ t(item.labelKey) }}</span>
-      <span
+      <Badge
         v-if="item.badge && item.badge > 0"
-        class="px-1.5 py-0.5 rounded-full text-[11px] leading-none font-semibold bg-[var(--accent)] text-white tabular-nums"
+        class="h-5 px-1.5 text-[11px] leading-none font-semibold tabular-nums"
       >
         {{ item.badge }}
-      </span>
+      </Badge>
     </button>
   </nav>
 </template>

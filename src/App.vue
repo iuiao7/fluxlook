@@ -9,12 +9,15 @@ export default {}
 
 <script setup lang="ts">
 import AppToastContainer from '@/components/common/AppToastContainer.vue'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { useTheme } from '@/composables/useTheme'
 
 useTheme()
 </script>
 
 <template>
-  <RouterView />
-  <AppToastContainer />
+  <TooltipProvider :delay-duration="350">
+    <RouterView />
+    <AppToastContainer />
+  </TooltipProvider>
 </template>

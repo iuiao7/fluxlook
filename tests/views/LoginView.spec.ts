@@ -76,7 +76,7 @@ describe('LoginView', () => {
       expect(wrapper.find('[data-testid="login-error"]').text()).toContain('Invalid API key')
     })
 
-    await wrapper.find('[data-testid="demo-tab-btn"]').trigger('click')
+    await wrapper.find('[data-testid="demo-tab-btn"]').trigger('mousedown', { button: 0 })
     await wrapper.find('[data-testid="enter-demo-btn"]').trigger('click')
 
     await vi.waitFor(() => {

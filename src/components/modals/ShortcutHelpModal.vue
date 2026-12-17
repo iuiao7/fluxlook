@@ -39,14 +39,14 @@ const rows = [
 </script>
 
 <template>
-  <AppModal :open="open" :title="t('modal.shortcuts.title')" max-width-class="max-w-md" @close="emit('close')">
+  <AppModal :open="open" :title="t('modal.shortcuts.title')" max-width-class="sm:max-w-md" @close="emit('close')">
     <div class="grid grid-cols-1 gap-2 text-xs">
       <div
         v-for="row in rows"
         :key="row.action"
-        class="flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--bg-elevated)]"
+        class="flex items-center justify-between px-3 py-2 rounded-lg bg-muted/50 border border-border"
       >
-        <span class="text-[var(--text-primary)]">{{ row.label }}</span>
+        <span class="text-foreground">{{ row.label }}</span>
         <KbdBadge :label="preferencesStore.shortcuts[row.action]" />
       </div>
     </div>

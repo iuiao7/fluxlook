@@ -1,7 +1,8 @@
 <script lang="ts">
 /**
- * Folo-style default article list row displaying feed metadata, title, summary,
- * and a right-aligned cover thumbnail when the article contains an image.
+ * Folo-style flat timeline article row with left unread indicator gutter,
+ * vertically aligned feed icon, inline `Feed · Time` metadata, title, summary,
+ * and right-aligned cover thumbnail when available.
  *
  * @component
  */
@@ -25,6 +26,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   select: [id: number]
+  hoverEnter: [id: number]
+  hoverLeave: [id: number]
 }>()
 
 const { locale } = useI18n()
@@ -39,49 +42,64 @@ const coverUrl = computed(() => extractEntryCoverImage(props.entry))
     data-testid="entry-list-item"
     :data-entry-id="entry.id"
     :class="[
-      'px-3 py-2.5 rounded-xl transition-colors cursor-pointer select-none border',
-      active
-        ? 'bg-[var(--bg-active)] border-[var(--accent)]/35'
-        : 'border-transparent hover:bg-[var(--bg-hover)]',
-      !isUnread && !active ? 'opacity-70' : '',
+      'relative pl-4 pr-2.5 py-2.5 rounded-lg transition-colors cursor-pointer select-none',
+      active ? 'bg-accent' : 'hover:bg-accent/55',
     ]"
     @click="emit('select', entry.id)"
+    @mouseenter="emit('hoverEnter', entry.id)"
+    @mouseleave="emit('hoverLeave', entry.id)"
   >
-    <div class="flex items-start gap-3">
+    <span
+      v-if="isUnread"
+      class="absolute left-1.5 top-[16px] w-1.5 h-1.5 rounded-full bg-primary"
+    />
+
+    <div class="flex items-start gap-2">
+      <!-- Feed icon column -->
+      <img
+        v-if="feedIcon"
+        :src="feedIcon"
+        :alt="feedTitle"
+        class="w-4 h-4 rounded-xs object-contain shrink-0 mt-0.5"
+      />
+      <Icon
+        v-else
+        icon="mingcute:rss-line"
+        class="w-4 h-4 text-muted-foreground/70 shrink-0 mt-0.5"
+      />
+
+      <!-- Title & summary -->
       <div class="flex-1 min-w-0">
-        <div class="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] mb-1">
-          <span
-            v-if="isUnread"
-            class="w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0"
-          />
-          <img
-            v-if="feedIcon"
-            :src="feedIcon"
-            :alt="feedTitle"
-            class="w-3.5 h-3.5 rounded-xs object-contain shrink-0"
-          />
-          <span class="truncate font-medium">{{ feedTitle }}</span>
+        <div class="flex items-center gap-1 text-xs text-muted-foreground mb-0.5 min-w-0">
+          <span class="truncate">{{ feedTitle }}</span>
+          <span class="shrink-0">·</span>
+          <span class="shrink-0 tabular-nums">{{ timeLabel }}</span>
           <Icon
             v-if="entry.starred"
             icon="mingcute:star-fill"
-            class="w-3 h-3 text-[var(--color-starred)] shrink-0"
+            class="w-3.5 h-3.5 text-[var(--color-starred)] shrink-0 ml-0.5"
           />
-          <span class="ml-auto shrink-0 tabular-nums text-[var(--text-tertiary)]">{{ timeLabel }}</span>
         </div>
 
-        <h3 class="text-[13px] font-semibold leading-snug line-clamp-2 text-[var(--text-primary)]">
+        <h3
+          :class="[
+            'text-sm leading-snug line-clamp-2',
+            isUnread ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground',
+          ]"
+        >
           {{ entry.title }}
         </h3>
 
-        <p v-if="snippet" class="mt-1 text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
+        <p v-if="snippet" class="mt-1 text-xs text-muted-foreground/85 line-clamp-2 leading-relaxed">
           {{ snippet }}
         </p>
       </div>
 
+      <!-- Right cover thumbnail -->
       <div
         v-if="coverUrl"
         data-testid="entry-thumbnail"
-        class="w-[72px] h-[72px] rounded-lg overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-hairline)] shrink-0 mt-0.5"
+        class="w-[72px] h-[72px] rounded-lg overflow-hidden bg-muted shrink-0 mt-0.5"
       >
         <img
           :src="coverUrl"

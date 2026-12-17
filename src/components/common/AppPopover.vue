@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * Lightweight anchored glassmorphic popover container with click-outside dismissal.
+ * Anchored popover built on shadcn-vue `Popover` components with collision avoidance.
  *
  * @component
  */
@@ -9,23 +9,27 @@ export default {}
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { onClickOutside, onKeyStroke } from '@vueuse/core'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { cn } from '@/lib/utils'
+import AppTooltip from './AppTooltip.vue'
 
 withDefaults(
   defineProps<{
-    /** Horizontal alignment relative to trigger wrapper. */
+    /** Horizontal alignment relative to trigger element. */
     align?: 'left' | 'right'
     /** Popover panel width class. */
     widthClass?: string
+    /** Optional hover tooltip label applied to the trigger element. */
+    tooltip?: string
   }>(),
   {
     align: 'right',
     widthClass: 'w-72',
+    tooltip: '',
   },
 )
 
 const open = ref(false)
-const rootRef = ref<HTMLElement | null>(null)
 
 function toggle(): void {
   open.value = !open.value
@@ -35,28 +39,26 @@ function close(): void {
   open.value = false
 }
 
-onClickOutside(rootRef, close)
-onKeyStroke('Escape', () => {
-  if (open.value) close()
-})
-
 defineExpose({ open, toggle, close })
 </script>
 
 <template>
-  <div ref="rootRef" class="relative inline-block">
-    <div @click="toggle">
+  <Popover v-model:open="open">
+    <AppTooltip v-if="tooltip && !open" :content="tooltip">
+      <PopoverTrigger as-child>
+        <slot name="trigger" :open="open" />
+      </PopoverTrigger>
+    </AppTooltip>
+    <PopoverTrigger v-else as-child>
       <slot name="trigger" :open="open" />
-    </div>
-    <div
-      v-if="open"
-      :class="[
-        'glass-panel absolute z-40 mt-2 rounded-xl p-3 text-sm',
-        align === 'right' ? 'right-0' : 'left-0',
-        widthClass,
-      ]"
+    </PopoverTrigger>
+    <PopoverContent
+      :align="align === 'left' ? 'start' : 'end'"
+      :side-offset="8"
+      :collision-padding="12"
+      :class="cn('p-3.5 shadow-lg', widthClass)"
     >
       <slot :close="close" />
-    </div>
-  </div>
+    </PopoverContent>
+  </Popover>
 </template>

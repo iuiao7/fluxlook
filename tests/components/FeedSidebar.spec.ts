@@ -42,5 +42,8 @@ describe('FeedSidebar', () => {
 
     await wrapper.find('[data-testid="category-toggle-1"]').trigger('click')
     expect(wrapper.find('[data-testid="feed-item-101"]').exists()).toBe(true)
+
+    await wrapper.find('[data-testid="open-settings-btn"]').trigger('click')
+    expect(wrapper.emitted('openSettings')).toHaveLength(1)
   })
 })

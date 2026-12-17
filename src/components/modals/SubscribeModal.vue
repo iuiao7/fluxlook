@@ -9,10 +9,13 @@ export default {}
 </script>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import AppButton from '@/components/common/AppButton.vue'
+import AppCheckbox from '@/components/common/AppCheckbox.vue'
 import AppModal from '@/components/common/AppModal.vue'
+import AppSelect from '@/components/common/AppSelect.vue'
+import { Input } from '@/components/ui/input'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
@@ -38,6 +41,10 @@ const crawler = ref(false)
 const discovered = ref<FeedDiscoverResult[]>([])
 const isDiscovering = ref(false)
 const isSubmitting = ref(false)
+
+const categoryOptions = computed(() =>
+  subscriptionsStore.categories.map((cat) => ({ value: cat.id, label: cat.title })),
+)
 
 watch(
   () => props.open,
@@ -122,16 +129,16 @@ async function handleExportOpml(): Promise<void> {
   <AppModal :open="open" :title="t('modal.subscribe.title')" @close="emit('close')">
     <div class="space-y-5 text-sm">
       <div class="space-y-2">
-        <label class="block text-xs font-medium text-[var(--text-secondary)]">
+        <label class="block text-xs font-medium text-muted-foreground">
           {{ t('modal.subscribe.urlLabel') }}
         </label>
         <div class="flex gap-2">
-          <input
+          <Input
             v-model="feedUrl"
             data-testid="subscribe-url-input"
             type="url"
             placeholder="https://example.com/feed.xml"
-            class="flex-1 h-9 px-3 text-sm rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--accent)]"
+            class="flex-1"
           />
           <AppButton data-testid="discover-btn" :loading="isDiscovering" @click="handleDiscover">
             {{ t('modal.subscribe.discover') }}
@@ -146,37 +153,33 @@ async function handleExportOpml(): Promise<void> {
           type="button"
           data-testid="discover-candidate"
           :class="[
-            'w-full text-left px-3 py-2 rounded-xl border text-xs cursor-pointer transition-colors',
+            'w-full text-left px-3 py-2 rounded-lg border text-xs cursor-pointer transition-colors',
             feedUrl === item.url
-              ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-              : 'border-[var(--border-hairline)] hover:bg-[var(--bg-hover)]',
+              ? 'border-primary bg-primary/10'
+              : 'border-border hover:bg-accent',
           ]"
           @click="feedUrl = item.url"
         >
-          <p class="font-medium text-[var(--text-primary)] truncate">{{ item.title }}</p>
-          <p class="text-[var(--text-tertiary)] truncate">{{ item.url }}</p>
+          <p class="font-medium text-foreground truncate">{{ item.title }}</p>
+          <p class="text-muted-foreground truncate">{{ item.url }}</p>
         </button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label class="block space-y-1.5">
-          <span class="block text-xs font-medium text-[var(--text-secondary)]">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+        <div class="space-y-1.5">
+          <span class="block text-xs font-medium text-muted-foreground">
             {{ t('modal.subscribe.category') }}
           </span>
-          <select
-            v-model.number="categoryId"
-            class="w-full h-9 px-3 text-sm rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--accent)]"
-          >
-            <option v-for="cat in subscriptionsStore.categories" :key="cat.id" :value="cat.id">
-              {{ cat.title }}
-            </option>
-          </select>
-        </label>
+          <AppSelect
+            :model-value="categoryId"
+            :options="categoryOptions"
+            @update:model-value="(val) => (categoryId = Number(val))"
+          />
+        </div>
 
-        <label class="flex items-center gap-2 text-xs text-[var(--text-secondary)] pt-6 cursor-pointer">
-          <input v-model="crawler" type="checkbox" class="accent-[var(--accent)]" />
-          <span>{{ t('modal.subscribe.crawler') }}</span>
-        </label>
+        <div class="pb-1.5">
+          <AppCheckbox v-model="crawler" :label="t('modal.subscribe.crawler')" />
+        </div>
       </div>
 
       <div class="flex justify-end">
@@ -191,12 +194,12 @@ async function handleExportOpml(): Promise<void> {
         </AppButton>
       </div>
 
-      <div class="pt-4 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2">
-        <span class="text-xs font-medium text-[var(--text-secondary)]">
+      <div class="pt-4 border-t border-border flex items-center justify-between gap-2">
+        <span class="text-xs font-medium text-muted-foreground">
           {{ t('modal.subscribe.opmlSection') }}
         </span>
         <div class="flex items-center gap-2">
-          <label class="inline-flex items-center gap-1.5 px-3 h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] text-xs font-medium hover:bg-[var(--bg-hover)] cursor-pointer">
+          <label class="inline-flex items-center gap-1.5 px-3 h-7 rounded-md border border-border bg-background text-xs font-medium hover:bg-accent cursor-pointer shadow-2xs transition-colors">
             <Icon icon="mingcute:upload-2-line" class="w-3.5 h-3.5" />
             <span>{{ t('modal.subscribe.importOpml') }}</span>
             <input type="file" accept=".opml,.xml" class="hidden" @change="handleImportOpml" />

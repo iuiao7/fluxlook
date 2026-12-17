@@ -12,6 +12,7 @@ export default {}
 import { computed, ref } from 'vue'
 import AppButton from '@/components/common/AppButton.vue'
 import AppModal from '@/components/common/AppModal.vue'
+import { Input } from '@/components/ui/input'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
@@ -65,7 +66,7 @@ async function handleApplyHost(): Promise<void> {
 </script>
 
 <template>
-  <AppModal :open="open" :title="t('modal.batch.title')" max-width-class="max-w-xl" @close="emit('close')">
+  <AppModal :open="open" :title="t('modal.batch.title')" max-width-class="sm:max-w-xl" @close="emit('close')">
     <div class="space-y-6 text-xs">
       <!-- Section 1: Errored feeds -->
       <section class="space-y-2.5">
@@ -86,7 +87,7 @@ async function handleApplyHost(): Promise<void> {
 
         <p
           v-if="subscriptionsStore.erroredFeeds.length === 0"
-          class="text-[var(--text-secondary)] bg-[var(--bg-elevated)] p-3 rounded-xl"
+          class="text-muted-foreground bg-muted/50 border border-border p-3 rounded-lg"
         >
           {{ t('modal.batch.noErrors') }}
         </p>
@@ -95,46 +96,44 @@ async function handleApplyHost(): Promise<void> {
           <li
             v-for="feed in subscriptionsStore.erroredFeeds"
             :key="feed.id"
-            class="p-2.5 rounded-xl bg-[var(--color-danger)]/8 border border-[var(--color-danger)]/20 flex items-center justify-between gap-2"
+            class="p-2.5 rounded-lg bg-destructive/8 border border-destructive/20 flex items-center justify-between gap-2"
           >
             <div class="min-w-0">
-              <p class="font-medium text-[var(--text-primary)] truncate">{{ feed.title }}</p>
-              <p class="text-[var(--color-danger)] truncate">{{ feed.parsing_error_message }}</p>
+              <p class="font-medium text-foreground truncate">{{ feed.title }}</p>
+              <p class="text-destructive truncate">{{ feed.parsing_error_message }}</p>
             </div>
           </li>
         </ul>
       </section>
 
       <!-- Section 2: Batch Host Replacement -->
-      <section class="space-y-3 pt-4 border-t border-[var(--border-hairline)]">
+      <section class="space-y-3 pt-4 border-t border-border">
         <h3 class="text-sm font-semibold">{{ t('modal.batch.replaceHost') }}</h3>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <input
+          <Input
             v-model="filterPattern"
             data-testid="batch-filter-input"
             type="text"
             :placeholder="t('modal.batch.filterPattern')"
-            class="h-9 px-3 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-strong)]"
           />
-          <input
+          <Input
             v-model="newHost"
             data-testid="batch-host-input"
             type="text"
             :placeholder="t('modal.batch.newHost')"
-            class="h-9 px-3 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-strong)]"
           />
         </div>
 
-        <div class="max-h-40 overflow-y-auto rounded-xl border border-[var(--border-hairline)] divide-y divide-[var(--border-hairline)]">
+        <div class="max-h-40 overflow-y-auto rounded-lg border border-border divide-y divide-border">
           <div
             v-for="feed in matchedFeeds"
             :key="feed.id"
-            class="px-3 py-2 space-y-0.5 bg-[var(--bg-elevated)]/60"
+            class="px-3 py-2 space-y-0.5 bg-muted/35"
           >
-            <p class="font-medium text-[var(--text-primary)] truncate">{{ feed.title }}</p>
-            <p class="text-[11px] text-[var(--text-tertiary)] truncate">{{ feed.feed_url }}</p>
-            <p v-if="newHost.trim()" class="text-[11px] text-[var(--accent)] truncate">
+            <p class="font-medium text-foreground truncate">{{ feed.title }}</p>
+            <p class="text-[11px] text-muted-foreground truncate">{{ feed.feed_url }}</p>
+            <p v-if="newHost.trim()" class="text-[11px] text-primary truncate">
               → {{ replaceFeedHost(feed.feed_url, newHost) }}
             </p>
           </div>

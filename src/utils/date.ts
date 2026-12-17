@@ -88,3 +88,37 @@ export function formatFullDateTime(isoDate: string, locale: AppLocale): string {
     minute: '2-digit',
   })
 }
+
+/**
+ * Formats an ISO-8601 timestamp into a calendar day section header (`今天` / `昨天` / date).
+ *
+ * @param isoDate - ISO-8601 date string.
+ * @param locale - Active UI locale (`'zh-CN' | 'en-US'`).
+ * @param now - Optional reference date (defaults to current time).
+ * @returns Localized day group label.
+ */
+export function formatDateGroupLabel(
+  isoDate: string,
+  locale: AppLocale,
+  now: Date = new Date(),
+): string {
+  const target = new Date(isoDate)
+  if (Number.isNaN(target.getTime())) return ''
+
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const startOfTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime()
+  const dayDiff = Math.round((startOfToday - startOfTarget) / MS_PER_DAY)
+
+  if (dayDiff === 0) {
+    return locale === 'zh-CN' ? '今天' : 'Today'
+  }
+  if (dayDiff === 1) {
+    return locale === 'zh-CN' ? '昨天' : 'Yesterday'
+  }
+
+  return target.toLocaleDateString(locale, {
+    year: target.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+    month: 'short',
+    day: 'numeric',
+  })
+}

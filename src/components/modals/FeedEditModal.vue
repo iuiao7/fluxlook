@@ -9,9 +9,12 @@ export default {}
 </script>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import AppButton from '@/components/common/AppButton.vue'
+import AppCheckbox from '@/components/common/AppCheckbox.vue'
 import AppModal from '@/components/common/AppModal.vue'
+import AppSelect from '@/components/common/AppSelect.vue'
+import { Input } from '@/components/ui/input'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
@@ -31,6 +34,9 @@ const { t } = useI18n()
 const { showToast } = useToast()
 
 const isSaving = ref(false)
+const categoryOptions = computed(() =>
+  subscriptionsStore.categories.map((cat) => ({ value: cat.id, label: cat.title })),
+)
 const form = reactive({
   title: '',
   feed_url: '',
@@ -92,78 +98,47 @@ async function handleDelete(): Promise<void> {
 <template>
   <AppModal :open="open && feed !== null" :title="t('modal.feedEdit.title')" @close="emit('close')">
     <form class="space-y-3.5 text-xs" @submit.prevent="handleSave">
-      <label class="block space-y-1">
-        <span class="font-medium text-[var(--text-secondary)]">{{ t('modal.feedEdit.feedTitle') }}</span>
-        <input
-          v-model="form.title"
-          type="text"
-          required
-          class="w-full h-9 px-3 text-sm rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-strong)]"
-        />
+      <label class="block space-y-1.5">
+        <span class="font-medium text-muted-foreground">{{ t('modal.feedEdit.feedTitle') }}</span>
+        <Input v-model="form.title" type="text" required />
       </label>
 
-      <label class="block space-y-1">
-        <span class="font-medium text-[var(--text-secondary)]">Feed URL</span>
-        <input
-          v-model="form.feed_url"
-          type="url"
-          required
-          class="w-full h-9 px-3 text-sm rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-strong)]"
-        />
+      <label class="block space-y-1.5">
+        <span class="font-medium text-muted-foreground">Feed URL</span>
+        <Input v-model="form.feed_url" type="url" required />
       </label>
 
-      <label class="block space-y-1">
-        <span class="font-medium text-[var(--text-secondary)]">{{ t('modal.subscribe.category') }}</span>
-        <select
-          v-model.number="form.category_id"
-          class="w-full h-9 px-3 text-sm rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-strong)]"
-        >
-          <option v-for="cat in subscriptionsStore.categories" :key="cat.id" :value="cat.id">
-            {{ cat.title }}
-          </option>
-        </select>
-      </label>
+      <div class="space-y-1.5">
+        <span class="block font-medium text-muted-foreground">{{ t('modal.subscribe.category') }}</span>
+        <AppSelect
+          :model-value="form.category_id"
+          :options="categoryOptions"
+          @update:model-value="(val) => (form.category_id = Number(val))"
+        />
+      </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label class="block space-y-1">
-          <span class="font-medium text-[var(--text-secondary)]">{{ t('modal.feedEdit.blocklist') }}</span>
-          <input
-            v-model="form.blocklist_rules"
-            type="text"
-            class="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)]"
-          />
+        <label class="block space-y-1.5">
+          <span class="font-medium text-muted-foreground">{{ t('modal.feedEdit.blocklist') }}</span>
+          <Input v-model="form.blocklist_rules" type="text" />
         </label>
-        <label class="block space-y-1">
-          <span class="font-medium text-[var(--text-secondary)]">{{ t('modal.feedEdit.keeplist') }}</span>
-          <input
-            v-model="form.keeplist_rules"
-            type="text"
-            class="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)]"
-          />
+        <label class="block space-y-1.5">
+          <span class="font-medium text-muted-foreground">{{ t('modal.feedEdit.keeplist') }}</span>
+          <Input v-model="form.keeplist_rules" type="text" />
         </label>
       </div>
 
-      <label class="block space-y-1">
-        <span class="font-medium text-[var(--text-secondary)]">{{ t('modal.feedEdit.scraper') }}</span>
-        <input
-          v-model="form.scraper_rules"
-          type="text"
-          class="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)]"
-        />
+      <label class="block space-y-1.5">
+        <span class="font-medium text-muted-foreground">{{ t('modal.feedEdit.scraper') }}</span>
+        <Input v-model="form.scraper_rules" type="text" />
       </label>
 
       <div class="flex flex-wrap gap-4 pt-1">
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input v-model="form.crawler" type="checkbox" class="accent-[var(--accent)]" />
-          <span>{{ t('modal.subscribe.crawler') }}</span>
-        </label>
-        <label class="flex items-center gap-2 cursor-pointer">
-          <input v-model="form.ignore_http_cache" type="checkbox" class="accent-[var(--accent)]" />
-          <span>{{ t('modal.feedEdit.ignoreCache') }}</span>
-        </label>
+        <AppCheckbox v-model="form.crawler" :label="t('modal.subscribe.crawler')" />
+        <AppCheckbox v-model="form.ignore_http_cache" :label="t('modal.feedEdit.ignoreCache')" />
       </div>
 
-      <div class="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between">
+      <div class="pt-3 border-t border-border flex items-center justify-between">
         <AppButton variant="danger" size="sm" :loading="isSaving" @click="handleDelete">
           {{ t('modal.feedEdit.deleteFeed') }}
         </AppButton>

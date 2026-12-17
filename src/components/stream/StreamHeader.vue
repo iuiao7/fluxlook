@@ -1,7 +1,8 @@
 <script lang="ts">
 /**
- * Sticky frosted header above EntryStream providing scope title, sidebar expand/menu trigger,
- * status/date/sort filters, search, and batch mark-all-read.
+ * Folo-inspired EntryStream header providing scope title, sidebar expand/menu trigger,
+ * refresh, sort/date filter popover, quick Unread/All toggle button, mark-all-read,
+ * and integrated search bar.
  *
  * @component
  */
@@ -9,11 +10,13 @@ export default {}
 </script>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import AppButton from '@/components/common/AppButton.vue'
 import AppModal from '@/components/common/AppModal.vue'
 import AppPopover from '@/components/common/AppPopover.vue'
+import AppTooltip from '@/components/common/AppTooltip.vue'
+import { Button } from '@/components/ui/button'
 import { useI18n } from '@/composables/useI18n'
 import type {
   BuiltinScopeType,
@@ -50,6 +53,7 @@ const emit = defineEmits<{
   'update:statusFilter': [status: StreamStatusFilter]
   'update:dateRange': [range: DateRangeFilter]
   'update:direction': [dir: SortDirection]
+  toggleUnreadOnly: []
   submitSearch: []
   refresh: []
   markAllRead: []
@@ -60,6 +64,12 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const searchBarRef = ref<InstanceType<typeof SearchBar> | null>(null)
 const confirmOpen = ref(false)
+
+const isUnreadOnly = computed(
+  () =>
+    props.scopeType === 'unread' ||
+    (props.scopeType !== 'history' && props.statusFilter === 'unread'),
+)
 
 function confirmMarkAllRead(): void {
   confirmOpen.value = false
@@ -72,130 +82,193 @@ defineExpose({
 </script>
 
 <template>
-  <header class="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-stream)]/90 backdrop-blur-md px-3 py-2.5 space-y-2">
-    <div class="flex items-center justify-between gap-2">
+  <header class="shrink-0 bg-background/90 backdrop-blur-md">
+    <div class="h-12 px-3.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-1.5 min-w-0">
-        <button
-          v-if="sidebarCollapsed"
-          type="button"
-          class="hidden lg:inline-flex p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-          :title="t('sidebar.expand')"
-          @click="emit('expandSidebar')"
-        >
-          <Icon icon="mingcute:layout-leftbar-open-line" class="w-4 h-4" />
-        </button>
+        <AppTooltip v-if="sidebarCollapsed" :content="t('sidebar.expand')">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="hidden lg:inline-flex text-muted-foreground hover:text-foreground"
+            :aria-label="t('sidebar.expand')"
+            @click="emit('expandSidebar')"
+          >
+            <Icon icon="mingcute:layout-leftbar-open-line" class="w-4 h-4" />
+          </Button>
+        </AppTooltip>
 
-        <button
-          type="button"
-          class="lg:hidden p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          class="lg:hidden text-muted-foreground hover:text-foreground"
           aria-label="Open menu"
           @click="emit('openDrawer')"
         >
           <Icon icon="mingcute:menu-line" class="w-4 h-4" />
-        </button>
+        </Button>
 
-        <h1 class="text-sm font-semibold truncate text-[var(--text-primary)]">{{ title }}</h1>
-        <span class="text-xs text-[var(--text-tertiary)] tabular-nums shrink-0">{{ totalCount }}</span>
+        <h1 class="text-[15px] font-semibold tracking-tight truncate text-foreground">
+          {{ title }}
+        </h1>
       </div>
 
-      <div class="flex items-center gap-1 shrink-0">
-        <!-- Filters Popover -->
-        <AppPopover align="right" width-class="w-60">
+      <div class="flex items-center gap-0.5 shrink-0">
+        <AppTooltip :content="t('common.refresh')">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            class="text-muted-foreground hover:text-foreground"
+            :aria-label="t('common.refresh')"
+            @click="emit('refresh')"
+          >
+            <Icon
+              icon="mingcute:refresh-2-line"
+              :class="['w-4 h-4', loading ? 'animate-spin text-primary' : '']"
+            />
+          </Button>
+        </AppTooltip>
+
+        <!-- Sort & Date Filter Popover -->
+        <AppPopover align="right" width-class="w-64" :tooltip="t('stream.filterAndSort')">
           <template #trigger>
-            <button
-              type="button"
-              class="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-              title="Filter & Sort"
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              class="text-muted-foreground hover:text-foreground"
+              :aria-label="t('stream.filterAndSort')"
             >
-              <Icon icon="mingcute:filter-line" class="w-4 h-4" />
-            </button>
+              <Icon icon="mingcute:sort-descending-line" class="w-4 h-4" />
+            </Button>
           </template>
 
           <div class="space-y-3 text-xs">
-            <div v-if="props.scopeType !== 'unread' && props.scopeType !== 'history'" class="space-y-1">
-              <p class="font-medium text-[var(--text-secondary)]">阅读状态</p>
+            <div
+              v-if="props.scopeType !== 'unread' && props.scopeType !== 'history'"
+              class="space-y-1.5"
+            >
+              <p class="font-medium text-muted-foreground">{{ t('stream.filterStatus') }}</p>
               <div class="grid grid-cols-3 gap-1">
                 <button
                   v-for="st in (['all', 'unread', 'read'] as const)"
                   :key="st"
                   type="button"
                   :class="[
-                    'py-1 rounded-md border text-center cursor-pointer',
+                    'py-1.5 rounded-md border text-center cursor-pointer transition-colors',
                     statusFilter === st
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                      : 'border-[var(--border-hairline)] text-[var(--text-secondary)]',
+                      ? 'border-primary bg-primary/10 text-primary font-medium'
+                      : 'border-border text-muted-foreground hover:text-foreground hover:bg-accent',
                   ]"
                   @click="emit('update:statusFilter', st)"
                 >
-                  {{ st === 'all' ? t('stream.filterAll') : st === 'unread' ? t('stream.filterUnread') : t('stream.filterRead') }}
+                  {{
+                    st === 'all'
+                      ? t('stream.filterAll')
+                      : st === 'unread'
+                        ? t('stream.filterUnread')
+                        : t('stream.filterRead')
+                  }}
                 </button>
               </div>
             </div>
 
-            <div class="space-y-1">
-              <p class="font-medium text-[var(--text-secondary)]">发布时间</p>
+            <div class="space-y-1.5">
+              <p class="font-medium text-muted-foreground">{{ t('stream.filterDate') }}</p>
               <div class="grid grid-cols-4 gap-1">
                 <button
-                  v-for="rng in (['all', 'today', '7d', '30d'] as const)"
-                  :key="rng"
+                  v-for="rng in (
+                    [
+                      { id: 'all', label: t('stream.dateAll') },
+                      { id: 'today', label: t('stream.dateToday') },
+                      { id: '7d', label: t('stream.date7d') },
+                      { id: '30d', label: t('stream.date30d') },
+                    ] as const
+                  )"
+                  :key="rng.id"
                   type="button"
                   :class="[
-                    'py-1 rounded-md border text-center cursor-pointer',
-                    dateRange === rng
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                      : 'border-[var(--border-hairline)] text-[var(--text-secondary)]',
+                    'py-1.5 rounded-md border text-center cursor-pointer transition-colors',
+                    dateRange === rng.id
+                      ? 'border-primary bg-primary/10 text-primary font-medium'
+                      : 'border-border text-muted-foreground hover:text-foreground hover:bg-accent',
                   ]"
-                  @click="emit('update:dateRange', rng)"
+                  @click="emit('update:dateRange', rng.id)"
                 >
-                  {{ rng }}
+                  {{ rng.label }}
                 </button>
               </div>
             </div>
 
-            <div class="flex items-center justify-between pt-1 border-t border-[var(--border-hairline)]">
-              <span class="text-[var(--text-secondary)]">排序方向</span>
-              <button
-                type="button"
-                class="px-2 py-1 rounded-md border border-[var(--border-hairline)] hover:bg-[var(--bg-hover)] cursor-pointer"
+            <div class="flex items-center justify-between pt-2 border-t border-border">
+              <span class="text-muted-foreground">{{ t('stream.sortDirection') }}</span>
+              <Button
+                variant="outline"
+                size="xs"
                 @click="emit('update:direction', direction === 'desc' ? 'asc' : 'desc')"
               >
-                {{ direction === 'desc' ? '最新优先' : '最早优先' }}
-              </button>
+                {{ direction === 'desc' ? t('stream.sortDesc') : t('stream.sortAsc') }}
+              </Button>
             </div>
           </div>
         </AppPopover>
 
-        <button
-          type="button"
-          class="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-          :title="t('common.refresh')"
-          @click="emit('refresh')"
+        <!-- Unread / All Quick Toggle -->
+        <AppTooltip
+          v-if="props.scopeType !== 'history'"
+          :content="isUnreadOnly ? t('stream.toggleUnreadToAll') : t('stream.toggleAllToUnread')"
         >
-          <Icon icon="mingcute:refresh-2-line" :class="['w-4 h-4', loading ? 'animate-spin text-[var(--accent)]' : '']" />
-        </button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            data-testid="toggle-unread-btn"
+            :aria-pressed="isUnreadOnly"
+            :aria-label="
+              isUnreadOnly ? t('stream.toggleUnreadToAll') : t('stream.toggleAllToUnread')
+            "
+            :class="isUnreadOnly ? 'text-primary hover:text-primary' : 'text-muted-foreground hover:text-foreground'"
+            @click="emit('toggleUnreadOnly')"
+          >
+            <Icon
+              :icon="isUnreadOnly ? 'mingcute:round-fill' : 'mingcute:round-line'"
+              class="w-4 h-4"
+            />
+          </Button>
+        </AppTooltip>
 
-        <button
+        <!-- Mark All Read -->
+        <AppTooltip
           v-if="props.scopeType !== 'starred' && props.scopeType !== 'history'"
-          type="button"
-          data-testid="mark-all-read-btn"
-          class="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--bg-hover)] cursor-pointer"
-          :title="t('stream.markAllRead')"
-          @click="confirmOpen = true"
+          :content="t('stream.markAllRead')"
         >
-          <Icon icon="mingcute:check-circle-line" class="w-4 h-4" />
-        </button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            data-testid="mark-all-read-btn"
+            class="text-muted-foreground hover:text-primary"
+            :aria-label="t('stream.markAllRead')"
+            @click="confirmOpen = true"
+          >
+            <Icon icon="mingcute:check-circle-line" class="w-4 h-4" />
+          </Button>
+        </AppTooltip>
       </div>
     </div>
 
-    <SearchBar
-      ref="searchBarRef"
-      :model-value="searchQuery"
-      @update:model-value="(val) => emit('update:searchQuery', val)"
-      @submit="emit('submitSearch')"
-    />
+    <div class="px-3.5 pb-2.5 border-b border-border/60">
+      <SearchBar
+        ref="searchBarRef"
+        :model-value="searchQuery"
+        @update:model-value="(val) => emit('update:searchQuery', val)"
+        @submit="emit('submitSearch')"
+      />
+    </div>
 
-    <AppModal :open="confirmOpen" :title="t('stream.markAllRead')" max-width-class="max-w-sm" @close="confirmOpen = false">
-      <p class="text-sm text-[var(--text-secondary)] mb-5">{{ t('stream.markAllReadConfirm') }}</p>
+    <AppModal
+      :open="confirmOpen"
+      :title="t('stream.markAllRead')"
+      max-width-class="sm:max-w-sm"
+      @close="confirmOpen = false"
+    >
+      <p class="text-sm text-muted-foreground mb-5">{{ t('stream.markAllReadConfirm') }}</p>
       <div class="flex justify-end gap-2">
         <AppButton variant="ghost" @click="confirmOpen = false">{{ t('common.cancel') }}</AppButton>
         <AppButton data-testid="mark-all-confirm-btn" variant="primary" @click="confirmMarkAllRead">

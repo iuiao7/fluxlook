@@ -22,7 +22,7 @@ const { toasts, dismissToast } = useToast()
     <div
       v-for="item in toasts"
       :key="item.id"
-      class="glass-panel pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-[var(--text-primary)]"
+      class="bg-popover text-popover-foreground border border-border shadow-lg pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-medium"
     >
       <Icon
         :icon="
@@ -35,16 +35,16 @@ const { toasts, dismissToast } = useToast()
         :class="[
           'w-4 h-4 shrink-0',
           item.type === 'error'
-            ? 'text-[var(--color-danger)]'
+            ? 'text-destructive'
             : item.type === 'success'
               ? 'text-[var(--color-success)]'
-              : 'text-[var(--accent)]',
+              : 'text-primary',
         ]"
       />
       <span class="flex-1">{{ item.text }}</span>
       <button
         type="button"
-        class="p-0.5 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+        class="p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
         @click="dismissToast(item.id)"
       >
         <Icon icon="mingcute:close-line" class="w-3.5 h-3.5" />

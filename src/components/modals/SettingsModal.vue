@@ -1,8 +1,8 @@
 <script lang="ts">
 /**
- * Tabbed preferences modal managing global appearance (theme, language, UI font size & custom font),
- * content typography (font, size, line height slider, content width slider, alignment),
- * reading behaviors, customizable keyboard shortcuts, JSON backup import/export, and logout.
+ * Folo-inspired two-pane preferences dialog with left navigation rail and grouped
+ * right-hand setting rows (appearance & accent color, typography, reading behavior,
+ * customizable shortcuts, and account/backup management).
  *
  * @component
  */
@@ -10,15 +10,29 @@ export default {}
 </script>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { Icon } from '@iconify/vue'
+import { XIcon } from '@lucide/vue'
 import AppButton from '@/components/common/AppButton.vue'
-import AppModal from '@/components/common/AppModal.vue'
-import { useI18n } from '@/composables/useI18n'
+import AppFontPicker from '@/components/common/AppFontPicker.vue'
+import AppSelect from '@/components/common/AppSelect.vue'
+import AppSlider from '@/components/common/AppSlider.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Switch } from '@/components/ui/switch'
+import { useI18n, type I18nKey } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { usePreferencesStore } from '@/stores/preferences'
-import type { ShortcutAction } from '@/types'
+import type { DeduplicateMode, ShortcutAction } from '@/types'
 
 type SettingsTab = 'appearance' | 'typography' | 'reading' | 'shortcuts' | 'account'
 
@@ -39,6 +53,36 @@ const { showToast } = useToast()
 const activeTab = ref<SettingsTab>('appearance')
 const shortcutConflict = ref('')
 
+const accentPalette = [
+  '#ff5c00',
+  '#3b82f6',
+  '#10b981',
+  '#8b5cf6',
+  '#ec4899',
+  '#ef4444',
+  '#f59e0b',
+  '#64748b',
+] as const
+
+const navItems = computed<Array<{ id: SettingsTab; labelKey: I18nKey; icon: string }>>(() => [
+  { id: 'appearance', labelKey: 'modal.settings.tabAppearance', icon: 'mingcute:palette-line' },
+  { id: 'typography', labelKey: 'modal.settings.tabTypography', icon: 'mingcute:font-size-line' },
+  { id: 'reading', labelKey: 'modal.settings.tabReading', icon: 'mingcute:book-2-line' },
+  { id: 'shortcuts', labelKey: 'modal.settings.tabShortcuts', icon: 'mingcute:keyboard-line' },
+  { id: 'account', labelKey: 'modal.settings.tabAccount', icon: 'mingcute:user-3-line' },
+])
+
+const activeNav = computed(
+  () => navItems.value.find((item) => item.id === activeTab.value) ?? navItems.value[0]!,
+)
+
+const dedupOptions = computed(() => [
+  { value: 'none', label: t('modal.settings.dedupNone') },
+  { value: 'hash', label: t('modal.settings.dedupHash') },
+  { value: 'title', label: t('modal.settings.dedupTitle') },
+  { value: 'url', label: t('modal.settings.dedupUrl') },
+])
+
 const shortcutLabels: Record<ShortcutAction, string> = {
   nextEntry: '下一篇',
   prevEntry: '上一篇',
@@ -50,6 +94,12 @@ const shortcutLabels: Record<ShortcutAction, string> = {
   focusSearch: '聚焦搜索框',
   toggleSidebar: '折叠/展开侧栏',
   showHelp: '打开快捷键面板',
+}
+
+function handleOpenChange(nextOpen: boolean): void {
+  if (!nextOpen) {
+    emit('close')
+  }
 }
 
 function handleShortcutChange(action: ShortcutAction, event: Event): void {
@@ -102,391 +152,465 @@ async function handleLogout(): Promise<void> {
 </script>
 
 <template>
-  <AppModal :open="open" :title="t('modal.settings.title')" max-width-class="max-w-xl" @close="emit('close')">
-    <div class="space-y-5 text-xs">
-      <div class="flex flex-wrap gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
-        <button
-          type="button"
-          data-testid="settings-tab-appearance"
-          :class="[
-            'px-3 py-1.5 rounded-lg font-medium cursor-pointer',
-            activeTab === 'appearance' ? 'bg-[var(--bg-canvas)] text-[var(--accent)] shadow-xs' : 'text-[var(--text-secondary)]',
-          ]"
-          @click="activeTab = 'appearance'"
-        >
-          {{ t('modal.settings.tabAppearance') }}
-        </button>
-        <button
-          type="button"
-          data-testid="settings-tab-typography"
-          :class="[
-            'px-3 py-1.5 rounded-lg font-medium cursor-pointer',
-            activeTab === 'typography' ? 'bg-[var(--bg-canvas)] text-[var(--accent)] shadow-xs' : 'text-[var(--text-secondary)]',
-          ]"
-          @click="activeTab = 'typography'"
-        >
-          {{ t('modal.settings.tabTypography') }}
-        </button>
-        <button
-          type="button"
-          :class="[
-            'px-3 py-1.5 rounded-lg font-medium cursor-pointer',
-            activeTab === 'reading' ? 'bg-[var(--bg-canvas)] text-[var(--accent)] shadow-xs' : 'text-[var(--text-secondary)]',
-          ]"
-          @click="activeTab = 'reading'"
-        >
-          {{ t('modal.settings.tabReading') }}
-        </button>
-        <button
-          type="button"
-          data-testid="settings-tab-shortcuts"
-          :class="[
-            'px-3 py-1.5 rounded-lg font-medium cursor-pointer',
-            activeTab === 'shortcuts' ? 'bg-[var(--bg-canvas)] text-[var(--accent)] shadow-xs' : 'text-[var(--text-secondary)]',
-          ]"
-          @click="activeTab = 'shortcuts'"
-        >
-          {{ t('modal.settings.tabShortcuts') }}
-        </button>
-        <button
-          type="button"
-          :class="[
-            'px-3 py-1.5 rounded-lg font-medium cursor-pointer',
-            activeTab === 'account' ? 'bg-[var(--bg-canvas)] text-[var(--accent)] shadow-xs' : 'text-[var(--text-secondary)]',
-          ]"
-          @click="activeTab = 'account'"
-        >
-          {{ t('modal.settings.tabAccount') }}
-        </button>
-      </div>
+  <Dialog :open="open" @update:open="handleOpenChange">
+    <DialogContent
+      :show-close-button="false"
+      class="sm:max-w-4xl w-[calc(100vw-2rem)] h-[min(640px,85vh)] p-0 gap-0 overflow-hidden flex flex-col sm:flex-row bg-background"
+    >
+      <DialogDescription class="sr-only">{{ t('modal.settings.title') }}</DialogDescription>
 
-      <!-- Appearance Tab -->
-      <div v-if="activeTab === 'appearance'" class="space-y-4">
-        <div class="flex items-center justify-between">
-          <span class="font-medium">{{ t('modal.settings.theme') }}</span>
-          <div class="grid grid-cols-3 gap-1">
-            <button
-              v-for="mode in (
-                [
-                  { id: 'system', label: t('modal.settings.themeSystem') },
-                  { id: 'light', label: t('modal.settings.themeLight') },
-                  { id: 'dark', label: t('modal.settings.themeDark') },
-                ] as const
-              )"
-              :key="mode.id"
-              type="button"
-              :class="[
-                'px-3 py-1.5 rounded-lg border cursor-pointer',
-                preferencesStore.theme === mode.id
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                  : 'border-[var(--border-hairline)] text-[var(--text-secondary)]',
-              ]"
-              @click="preferencesStore.theme = mode.id"
-            >
-              {{ mode.label }}
-            </button>
+      <!-- Left Navigation Rail -->
+      <aside class="w-full sm:w-52 shrink-0 bg-muted/45 border-b sm:border-b-0 sm:border-r border-border flex flex-col">
+        <div class="h-14 px-4 flex items-center gap-2.5 shrink-0">
+          <div class="w-7 h-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-xs shrink-0">
+            <Icon icon="mingcute:rss-2-line" class="w-4 h-4" />
           </div>
+          <span class="text-sm font-semibold tracking-tight text-foreground">{{ t('app.name') }}</span>
         </div>
 
-        <div class="flex items-center justify-between">
-          <span class="font-medium">{{ t('modal.settings.language') }}</span>
-          <div class="grid grid-cols-2 gap-1">
-            <button
-              type="button"
-              :class="[
-                'px-3 py-1.5 rounded-lg border cursor-pointer',
-                locale === 'zh-CN'
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                  : 'border-[var(--border-hairline)] text-[var(--text-secondary)]',
-              ]"
-              @click="setLocale('zh-CN')"
-            >
-              简体中文
-            </button>
-            <button
-              type="button"
-              :class="[
-                'px-3 py-1.5 rounded-lg border cursor-pointer',
-                locale === 'en-US'
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                  : 'border-[var(--border-hairline)] text-[var(--text-secondary)]',
-              ]"
-              @click="setLocale('en-US')"
-            >
-              English
-            </button>
-          </div>
-        </div>
-
-        <label class="block space-y-1.5 pt-2 border-t border-[var(--border-hairline)]">
-          <div class="flex items-center justify-between">
-            <span class="font-medium">{{ t('modal.settings.uiFontSize') }}</span>
-            <span class="tabular-nums text-[var(--text-secondary)]">{{ preferencesStore.appearance.uiFontSize }}px</span>
-          </div>
-          <input
-            v-model.number="preferencesStore.appearance.uiFontSize"
-            data-testid="ui-font-size-slider"
-            type="range"
-            min="12"
-            max="18"
-            step="1"
-            class="w-full accent-[var(--accent)]"
-          />
-        </label>
-
-        <div class="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
-          <span class="block font-medium">{{ t('modal.settings.uiFontFamily') }}</span>
-          <div class="grid grid-cols-4 gap-1">
-            <button
-              v-for="preset in (
-                [
-                  { id: 'system', label: t('reader.fontSystem') },
-                  { id: 'sans', label: t('reader.fontSans') },
-                  { id: 'serif', label: t('reader.fontSerif') },
-                  { id: 'mono', label: t('reader.fontMono') },
-                ] as const
-              )"
-              :key="preset.id"
-              type="button"
-              :class="[
-                'py-1.5 px-2 rounded-lg border text-center cursor-pointer',
-                preferencesStore.appearance.uiFontFamily === preset.id
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                  : 'border-[var(--border-hairline)] text-[var(--text-secondary)]',
-              ]"
-              @click="preferencesStore.appearance.uiFontFamily = preset.id"
-            >
-              {{ preset.label }}
-            </button>
-          </div>
-          <input
-            v-model="preferencesStore.appearance.uiFontFamily"
-            data-testid="ui-font-family-input"
-            type="text"
-            :placeholder="t('reader.customFontPlaceholder')"
-            class="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--accent)]"
-          />
-        </div>
-      </div>
-
-      <!-- Content Typography Tab -->
-      <div v-else-if="activeTab === 'typography'" class="space-y-4">
-        <div class="space-y-2">
-          <span class="block font-medium">{{ t('modal.settings.contentFontFamily') }}</span>
-          <div class="grid grid-cols-3 gap-1">
-            <button
-              v-for="preset in (
-                [
-                  { id: 'sans', label: t('reader.fontSans') },
-                  { id: 'serif', label: t('reader.fontSerif') },
-                  { id: 'mono', label: t('reader.fontMono') },
-                ] as const
-              )"
-              :key="preset.id"
-              type="button"
-              :class="[
-                'py-1.5 px-2 rounded-lg border text-center cursor-pointer',
-                preferencesStore.typography.fontFamily === preset.id
-                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                  : 'border-[var(--border-hairline)] text-[var(--text-secondary)]',
-              ]"
-              @click="preferencesStore.typography.fontFamily = preset.id"
-            >
-              {{ preset.label }}
-            </button>
-          </div>
-          <input
-            v-model="preferencesStore.typography.fontFamily"
-            data-testid="content-font-family-input"
-            type="text"
-            :placeholder="t('reader.customFontPlaceholder')"
-            class="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--accent)]"
-          />
-        </div>
-
-        <label class="block space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="font-medium">{{ t('reader.fontSize') }}</span>
-            <span class="tabular-nums text-[var(--text-secondary)]">{{ preferencesStore.typography.fontSize }}px</span>
-          </div>
-          <input
-            v-model.number="preferencesStore.typography.fontSize"
-            data-testid="content-font-size-slider"
-            type="range"
-            min="14"
-            max="22"
-            step="1"
-            class="w-full accent-[var(--accent)]"
-          />
-        </label>
-
-        <label class="block space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="font-medium">{{ t('reader.lineHeight') }}</span>
-            <span class="tabular-nums text-[var(--text-secondary)]">{{ preferencesStore.typography.lineHeight.toFixed(2) }}</span>
-          </div>
-          <input
-            v-model.number="preferencesStore.typography.lineHeight"
-            data-testid="content-line-height-slider"
-            type="range"
-            min="1.5"
-            max="2"
-            step="0.05"
-            class="w-full accent-[var(--accent)]"
-          />
-        </label>
-
-        <label class="block space-y-1.5">
-          <div class="flex items-center justify-between">
-            <span class="font-medium">{{ t('reader.maxWidth') }}</span>
-            <span class="tabular-nums text-[var(--text-secondary)]">{{ preferencesStore.typography.maxWidth }}ch</span>
-          </div>
-          <input
-            v-model.number="preferencesStore.typography.maxWidth"
-            data-testid="content-max-width-slider"
-            type="range"
-            min="56"
-            max="80"
-            step="2"
-            class="w-full accent-[var(--accent)]"
-          />
-        </label>
-
-        <div class="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)]">
-          <span class="font-medium">{{ t('reader.titleAlign') }}</span>
-          <div class="inline-flex rounded-lg border border-[var(--border-hairline)] overflow-hidden">
-            <button
-              type="button"
-              :class="[
-                'px-3 py-1.5 cursor-pointer',
-                preferencesStore.typography.titleAlign === 'left'
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                  : 'text-[var(--text-secondary)]',
-              ]"
-              @click="preferencesStore.typography.titleAlign = 'left'"
-            >
-              {{ t('reader.alignLeft') }}
-            </button>
-            <button
-              type="button"
-              :class="[
-                'px-3 py-1.5 cursor-pointer',
-                preferencesStore.typography.titleAlign === 'center'
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
-                  : 'text-[var(--text-secondary)]',
-              ]"
-              @click="preferencesStore.typography.titleAlign = 'center'"
-            >
-              {{ t('reader.alignCenter') }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Reading Tab -->
-      <div v-else-if="activeTab === 'reading'" class="space-y-3.5">
-        <label class="flex items-center justify-between cursor-pointer">
-          <span>{{ t('modal.settings.autoMarkRead') }}</span>
-          <input
-            v-model="preferencesStore.reading.autoMarkReadOnScroll"
-            type="checkbox"
-            class="accent-[var(--accent)]"
-          />
-        </label>
-
-        <label class="flex items-center justify-between cursor-pointer">
-          <span>{{ t('modal.settings.openNewTab') }}</span>
-          <input
-            v-model="preferencesStore.reading.openOriginalInNewTab"
-            type="checkbox"
-            class="accent-[var(--accent)]"
-          />
-        </label>
-
-        <label class="flex items-center justify-between cursor-pointer">
-          <span>{{ t('modal.subscribe.crawler') }}</span>
-          <input
-            v-model="preferencesStore.reading.defaultFetchFullText"
-            type="checkbox"
-            class="accent-[var(--accent)]"
-          />
-        </label>
-
-        <div class="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)]">
-          <span>{{ t('modal.settings.dedup') }}</span>
-          <select
-            v-model="preferencesStore.reading.deduplicateMode"
-            class="h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)]"
+        <nav class="px-2.5 pb-2.5 sm:py-1 flex sm:flex-col gap-0.5 overflow-x-auto sm:overflow-y-auto flex-1">
+          <button
+            v-for="item in navItems"
+            :key="item.id"
+            type="button"
+            :data-testid="`settings-tab-${item.id}`"
+            :class="[
+              'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm whitespace-nowrap transition-colors cursor-pointer select-none',
+              activeTab === item.id
+                ? 'bg-accent text-foreground font-medium'
+                : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+            ]"
+            @click="activeTab = item.id"
           >
-            <option value="none">{{ t('modal.settings.dedupNone') }}</option>
-            <option value="hash">{{ t('modal.settings.dedupHash') }}</option>
-            <option value="title">{{ t('modal.settings.dedupTitle') }}</option>
-            <option value="url">{{ t('modal.settings.dedupUrl') }}</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Shortcuts Tab -->
-      <div v-else-if="activeTab === 'shortcuts'" class="space-y-3">
-        <p
-          v-if="shortcutConflict"
-          data-testid="shortcut-conflict"
-          class="text-[var(--color-danger)] bg-[var(--color-danger)]/10 px-3 py-2 rounded-lg"
-        >
-          {{ shortcutConflict }}
-        </p>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div
-            v-for="(label, action) in shortcutLabels"
-            :key="action"
-            class="flex items-center justify-between px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)]"
-          >
-            <span>{{ label }}</span>
-            <input
-              :data-testid="`shortcut-input-${action}`"
-              :value="preferencesStore.shortcuts[action]"
-              maxlength="1"
-              class="w-10 h-7 text-center font-mono rounded-md bg-[var(--bg-canvas)] border border-[var(--border-strong)]"
-              @change="handleShortcutChange(action, $event)"
+            <Icon
+              :icon="item.icon"
+              :class="['w-4 h-4 shrink-0', activeTab === item.id ? 'text-primary' : 'text-muted-foreground']"
             />
+            <span>{{ t(item.labelKey) }}</span>
+          </button>
+        </nav>
+
+        <div class="hidden sm:flex px-4 py-3 border-t border-border/60 items-center justify-between text-xs text-muted-foreground shrink-0">
+          <span>FluxLook</span>
+          <Badge v-if="authStore.isDemoMode" variant="secondary" class="text-[10px] px-1.5 py-0 h-4">
+            {{ t('sidebar.demoBadge') }}
+          </Badge>
+        </div>
+      </aside>
+
+      <!-- Right Content Area -->
+      <section class="flex-1 min-w-0 min-h-0 flex flex-col bg-background">
+        <header class="h-14 px-6 border-b border-border flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <Icon :icon="activeNav.icon" class="w-4.5 h-4.5 text-muted-foreground" />
+            <DialogTitle class="text-base font-semibold tracking-tight text-foreground">
+              {{ t(activeNav.labelKey) }}
+            </DialogTitle>
           </div>
-        </div>
+          <DialogClose as-child>
+            <Button variant="ghost" size="icon-sm" class="text-muted-foreground hover:text-foreground" aria-label="Close">
+              <XIcon class="w-4 h-4" />
+            </Button>
+          </DialogClose>
+        </header>
 
-        <div class="flex justify-end">
-          <AppButton size="sm" @click="preferencesStore.resetShortcuts()">
-            {{ t('modal.settings.resetShortcuts') }}
-          </AppButton>
-        </div>
-      </div>
+        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+          <!-- Appearance Section -->
+          <template v-if="activeTab === 'appearance'">
+            <div class="space-y-1">
+              <p class="text-xs font-medium text-muted-foreground mb-2">{{ t('modal.settings.sectionGeneral') }}</p>
 
-      <!-- Account & Backup Tab -->
-      <div v-else class="space-y-4">
-        <div class="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)] space-y-1">
-          <p class="font-semibold text-[var(--text-primary)]">
-            {{ authStore.user?.username ?? 'Guest' }}
-          </p>
-          <p class="text-[var(--text-secondary)]">
-            {{ authStore.credentials?.serverUrl }} · Miniflux {{ authStore.serverVersion || 'v1' }}
-          </p>
-        </div>
+              <!-- Theme -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.settings.theme') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.themeDesc') }}</p>
+                </div>
+                <div class="inline-flex p-1 rounded-lg bg-muted border border-border/60 shrink-0">
+                  <button
+                    v-for="mode in (
+                      [
+                        { id: 'system', label: t('modal.settings.themeSystem'), icon: 'mingcute:computer-line' },
+                        { id: 'light', label: t('modal.settings.themeLight'), icon: 'mingcute:sun-line' },
+                        { id: 'dark', label: t('modal.settings.themeDark'), icon: 'mingcute:moon-line' },
+                      ] as const
+                    )"
+                    :key="mode.id"
+                    type="button"
+                    :class="[
+                      'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer',
+                      preferencesStore.theme === mode.id
+                        ? 'bg-background text-foreground font-medium shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    ]"
+                    @click="preferencesStore.theme = mode.id"
+                  >
+                    <Icon :icon="mode.icon" class="w-3.5 h-3.5" />
+                    <span>{{ mode.label }}</span>
+                  </button>
+                </div>
+              </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <AppButton size="sm" @click="handleExportJson">
-            {{ t('modal.settings.exportJson') }}
-          </AppButton>
-          <label class="inline-flex items-center px-3 h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-elevated)] font-medium hover:bg-[var(--bg-hover)] cursor-pointer">
-            <span>{{ t('modal.settings.importJson') }}</span>
-            <input type="file" accept=".json" class="hidden" @change="handleImportJson" />
-          </label>
-        </div>
+              <!-- Accent Color -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.settings.accentColor') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.accentColorDesc') }}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                  <button
+                    v-for="hex in accentPalette"
+                    :key="hex"
+                    type="button"
+                    :aria-label="hex"
+                    :style="{ backgroundColor: hex }"
+                    :class="[
+                      'w-6 h-6 rounded-full flex items-center justify-center transition-transform cursor-pointer hover:scale-105',
+                      preferencesStore.appearance.accentColor === hex
+                        ? 'ring-2 ring-offset-2 ring-offset-background ring-foreground/40 scale-105'
+                        : '',
+                    ]"
+                    @click="preferencesStore.appearance.accentColor = hex"
+                  >
+                    <Icon
+                      v-if="preferencesStore.appearance.accentColor === hex"
+                      icon="mingcute:check-line"
+                      class="w-3.5 h-3.5 text-white"
+                    />
+                  </button>
+                </div>
+              </div>
 
-        <div class="pt-3 border-t border-[var(--border-hairline)] flex justify-end">
-          <AppButton variant="danger" size="sm" @click="handleLogout">
-            {{ t('modal.settings.logout') }}
-          </AppButton>
+              <!-- Language -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.settings.language') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.languageDesc') }}</p>
+                </div>
+                <div class="inline-flex p-1 rounded-lg bg-muted border border-border/60 shrink-0">
+                  <button
+                    type="button"
+                    :class="[
+                      'px-3 py-1 rounded-md text-xs transition-all cursor-pointer',
+                      locale === 'zh-CN'
+                        ? 'bg-background text-foreground font-medium shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    ]"
+                    @click="setLocale('zh-CN')"
+                  >
+                    简体中文
+                  </button>
+                  <button
+                    type="button"
+                    :class="[
+                      'px-3 py-1 rounded-md text-xs transition-all cursor-pointer',
+                      locale === 'en-US'
+                        ? 'bg-background text-foreground font-medium shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    ]"
+                    @click="setLocale('en-US')"
+                  >
+                    English
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-border space-y-1">
+              <p class="text-xs font-medium text-muted-foreground mb-2">{{ t('modal.settings.sectionFont') }}</p>
+
+              <!-- UI Font Size -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-3">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.settings.uiFontSize') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.uiFontSizeDesc') }}</p>
+                </div>
+                <div class="flex items-center gap-3 w-full sm:w-56 shrink-0">
+                  <div class="flex-1">
+                    <AppSlider
+                      v-model="preferencesStore.appearance.uiFontSize"
+                      :min="12"
+                      :max="18"
+                      :step="1"
+                      test-id="ui-font-size-slider"
+                    />
+                  </div>
+                  <span class="w-10 text-right text-xs tabular-nums text-muted-foreground">
+                    {{ preferencesStore.appearance.uiFontSize }}px
+                  </span>
+                </div>
+              </div>
+
+              <!-- UI Font Family -->
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 py-3">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.settings.uiFontFamily') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.uiFontFamilyDesc') }}</p>
+                </div>
+                <div class="w-full sm:w-56 shrink-0">
+                  <AppFontPicker
+                    v-model="preferencesStore.appearance.uiFontFamily"
+                    include-system
+                    select-test-id="ui-font-family-select"
+                    input-test-id="ui-font-family-input"
+                  />
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- Typography Section -->
+          <template v-else-if="activeTab === 'typography'">
+            <div class="space-y-1">
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 py-3">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.settings.contentFontFamily') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.contentFontFamilyDesc') }}</p>
+                </div>
+                <div class="w-full sm:w-56 shrink-0">
+                  <AppFontPicker
+                    v-model="preferencesStore.typography.fontFamily"
+                    select-test-id="content-font-family-select"
+                    input-test-id="content-font-family-input"
+                  />
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-3">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('reader.fontSize') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.fontSizeDesc') }}</p>
+                </div>
+                <div class="flex items-center gap-3 w-full sm:w-56 shrink-0">
+                  <div class="flex-1">
+                    <AppSlider
+                      v-model="preferencesStore.typography.fontSize"
+                      :min="14"
+                      :max="22"
+                      :step="1"
+                      test-id="content-font-size-slider"
+                    />
+                  </div>
+                  <span class="w-10 text-right text-xs tabular-nums text-muted-foreground">
+                    {{ preferencesStore.typography.fontSize }}px
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-3">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('reader.lineHeight') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.lineHeightDesc') }}</p>
+                </div>
+                <div class="flex items-center gap-3 w-full sm:w-56 shrink-0">
+                  <div class="flex-1">
+                    <AppSlider
+                      v-model="preferencesStore.typography.lineHeight"
+                      :min="1.5"
+                      :max="2"
+                      :step="0.05"
+                      test-id="content-line-height-slider"
+                    />
+                  </div>
+                  <span class="w-10 text-right text-xs tabular-nums text-muted-foreground">
+                    {{ preferencesStore.typography.lineHeight.toFixed(2) }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-3">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('reader.maxWidth') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.maxWidthDesc') }}</p>
+                </div>
+                <div class="flex items-center gap-3 w-full sm:w-56 shrink-0">
+                  <div class="flex-1">
+                    <AppSlider
+                      v-model="preferencesStore.typography.maxWidth"
+                      :min="56"
+                      :max="80"
+                      :step="2"
+                      test-id="content-max-width-slider"
+                    />
+                  </div>
+                  <span class="w-10 text-right text-xs tabular-nums text-muted-foreground">
+                    {{ preferencesStore.typography.maxWidth }}ch
+                  </span>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 pt-4 border-t border-border">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('reader.titleAlign') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.titleAlignDesc') }}</p>
+                </div>
+                <div class="inline-flex p-1 rounded-lg bg-muted border border-border/60 shrink-0">
+                  <button
+                    type="button"
+                    :class="[
+                      'px-3 py-1 rounded-md text-xs transition-all cursor-pointer',
+                      preferencesStore.typography.titleAlign === 'left'
+                        ? 'bg-background text-foreground font-medium shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    ]"
+                    @click="preferencesStore.typography.titleAlign = 'left'"
+                  >
+                    {{ t('reader.alignLeft') }}
+                  </button>
+                  <button
+                    type="button"
+                    :class="[
+                      'px-3 py-1 rounded-md text-xs transition-all cursor-pointer',
+                      preferencesStore.typography.titleAlign === 'center'
+                        ? 'bg-background text-foreground font-medium shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    ]"
+                    @click="preferencesStore.typography.titleAlign = 'center'"
+                  >
+                    {{ t('reader.alignCenter') }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- Reading Behavior Section -->
+          <template v-else-if="activeTab === 'reading'">
+            <div class="space-y-1">
+              <p class="text-xs font-medium text-muted-foreground mb-2">{{ t('modal.settings.sectionBehavior') }}</p>
+
+              <label class="flex items-center justify-between gap-6 py-3 cursor-pointer">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.settings.autoMarkRead') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.autoMarkReadDesc') }}</p>
+                </div>
+                <Switch
+                  :model-value="preferencesStore.reading.autoMarkReadOnScroll"
+                  data-testid="auto-mark-read-scroll-toggle"
+                  @update:model-value="(val) => (preferencesStore.reading.autoMarkReadOnScroll = Boolean(val))"
+                />
+              </label>
+
+              <label class="flex items-center justify-between gap-6 py-3 cursor-pointer">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.settings.autoMarkReadOnHover') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.autoMarkReadOnHoverDesc') }}</p>
+                </div>
+                <Switch
+                  :model-value="preferencesStore.reading.autoMarkReadOnHover"
+                  data-testid="auto-mark-read-hover-toggle"
+                  @update:model-value="(val) => (preferencesStore.reading.autoMarkReadOnHover = Boolean(val))"
+                />
+              </label>
+
+              <label class="flex items-center justify-between gap-6 py-3 cursor-pointer">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.settings.openNewTab') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.openNewTabDesc') }}</p>
+                </div>
+                <Switch
+                  :model-value="preferencesStore.reading.openOriginalInNewTab"
+                  data-testid="open-new-tab-toggle"
+                  @update:model-value="(val) => (preferencesStore.reading.openOriginalInNewTab = Boolean(val))"
+                />
+              </label>
+
+              <label class="flex items-center justify-between gap-6 py-3 cursor-pointer">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.subscribe.crawler') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.crawlerDesc') }}</p>
+                </div>
+                <Switch
+                  :model-value="preferencesStore.reading.defaultFetchFullText"
+                  data-testid="default-fetch-fulltext-toggle"
+                  @update:model-value="(val) => (preferencesStore.reading.defaultFetchFullText = Boolean(val))"
+                />
+              </label>
+
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-3 pt-4 border-t border-border">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground">{{ t('modal.settings.dedup') }}</p>
+                  <p class="text-xs text-muted-foreground">{{ t('modal.settings.dedupDesc') }}</p>
+                </div>
+                <div class="w-full sm:w-44 shrink-0">
+                  <AppSelect
+                    :model-value="preferencesStore.reading.deduplicateMode"
+                    :options="dedupOptions"
+                    test-id="dedup-mode-select"
+                    @update:model-value="(val) => (preferencesStore.reading.deduplicateMode = val as DeduplicateMode)"
+                  />
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- Shortcuts Section -->
+          <template v-else-if="activeTab === 'shortcuts'">
+            <div class="space-y-4">
+              <p
+                v-if="shortcutConflict"
+                data-testid="shortcut-conflict"
+                class="text-xs text-destructive bg-destructive/10 px-3 py-2 rounded-lg"
+              >
+                {{ shortcutConflict }}
+              </p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div
+                  v-for="(label, action) in shortcutLabels"
+                  :key="action"
+                  class="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-muted/45 border border-border text-sm"
+                >
+                  <span>{{ label }}</span>
+                  <input
+                    :data-testid="`shortcut-input-${action}`"
+                    :value="preferencesStore.shortcuts[action]"
+                    maxlength="1"
+                    class="w-9 h-7 text-center font-mono text-xs rounded-md bg-background border border-input focus:outline-none focus:border-ring"
+                    @change="handleShortcutChange(action, $event)"
+                  />
+                </div>
+              </div>
+
+              <div class="flex justify-end">
+                <AppButton size="sm" @click="preferencesStore.resetShortcuts()">
+                  {{ t('modal.settings.resetShortcuts') }}
+                </AppButton>
+              </div>
+            </div>
+          </template>
+
+          <!-- Account & Data Section -->
+          <template v-else>
+            <div class="space-y-5">
+              <div class="p-4 rounded-xl bg-muted/45 border border-border space-y-1">
+                <p class="text-sm font-semibold text-foreground">
+                  {{ authStore.user?.username ?? 'Guest' }}
+                </p>
+                <p class="text-xs text-muted-foreground">
+                  {{ authStore.credentials?.serverUrl }} · Miniflux {{ authStore.serverVersion || 'v1' }}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <AppButton size="sm" @click="handleExportJson">
+                  {{ t('modal.settings.exportJson') }}
+                </AppButton>
+                <label class="inline-flex items-center px-3 h-7 rounded-md border border-border bg-background text-xs font-medium hover:bg-accent cursor-pointer shadow-2xs transition-colors">
+                  <span>{{ t('modal.settings.importJson') }}</span>
+                  <input type="file" accept=".json" class="hidden" @change="handleImportJson" />
+                </label>
+              </div>
+
+              <div class="pt-4 border-t border-border flex justify-end">
+                <AppButton variant="danger" size="sm" @click="handleLogout">
+                  {{ t('modal.settings.logout') }}
+                </AppButton>
+              </div>
+            </div>
+          </template>
         </div>
-      </div>
-    </div>
-  </AppModal>
+      </section>
+    </DialogContent>
+  </Dialog>
 </template>

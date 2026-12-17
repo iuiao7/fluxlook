@@ -117,14 +117,14 @@ function handleProseClick(event: MouseEvent): void {
 <template>
   <article class="mx-auto px-6 py-8 sm:px-10" :style="canvasStyle">
     <header
-      class="mb-7 pb-6 border-b border-[var(--border-hairline)]"
+      class="mb-7 pb-6 border-b border-border"
       :class="preferencesStore.typography.titleAlign === 'center' ? 'text-center' : 'text-left'"
     >
       <div
-        class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--text-secondary)] mb-3"
+        class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground mb-3"
         :class="preferencesStore.typography.titleAlign === 'center' ? 'justify-center' : ''"
       >
-        <span class="font-semibold text-[var(--accent)]">{{ feedTitle }}</span>
+        <span class="font-semibold text-primary">{{ feedTitle }}</span>
         <span>·</span>
         <span>{{ entry.author || t('common.anonymous') }}</span>
         <span>·</span>
@@ -137,14 +137,14 @@ function handleProseClick(event: MouseEvent): void {
 
       <h1
         data-testid="reader-title"
-        class="text-2xl sm:text-[28px] font-bold tracking-tight leading-snug text-[var(--text-primary)]"
+        class="text-2xl sm:text-[28px] font-bold tracking-tight leading-snug text-foreground"
       >
         <a
           v-if="safeEntryUrl"
           :href="safeEntryUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="hover:text-[var(--accent)] transition-colors"
+          class="hover:text-primary transition-colors"
         >
           {{ entry.title }}
         </a>

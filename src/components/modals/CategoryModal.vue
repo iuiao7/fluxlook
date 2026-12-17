@@ -12,6 +12,8 @@ import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import AppButton from '@/components/common/AppButton.vue'
 import AppModal from '@/components/common/AppModal.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
@@ -66,62 +68,64 @@ async function handleDelete(id: number): Promise<void> {
   <AppModal :open="open" :title="t('modal.category.title')" @close="emit('close')">
     <div class="space-y-4 text-sm">
       <form class="flex gap-2" @submit.prevent="handleCreate">
-        <input
+        <Input
           v-model="newTitle"
           type="text"
           :placeholder="t('modal.category.name')"
-          class="flex-1 h-9 px-3 rounded-xl bg-[var(--bg-canvas)] border border-[var(--border-strong)]"
+          class="flex-1"
         />
         <AppButton type="submit" variant="primary" :disabled="!newTitle.trim()">
           {{ t('modal.category.create') }}
         </AppButton>
       </form>
 
-      <ul class="divide-y divide-[var(--border-hairline)]">
+      <ul class="divide-y divide-border">
         <li
           v-for="cat in subscriptionsStore.categories"
           :key="cat.id"
           class="py-2.5 flex items-center justify-between gap-2"
         >
-          <input
+          <form
             v-if="editingId === cat.id"
-            v-model="editingTitle"
-            type="text"
-            class="flex-1 h-8 px-2.5 text-sm rounded-lg bg-[var(--bg-canvas)] border border-[var(--accent)]"
-            @keyup.enter="handleRename(cat.id)"
-          />
-          <span v-else class="flex-1 truncate font-medium">{{ cat.title }}</span>
-
-          <div class="flex items-center gap-1">
-            <AppButton
-              v-if="editingId === cat.id"
-              size="sm"
-              variant="primary"
-              @click="handleRename(cat.id)"
-            >
+            class="flex flex-1 items-center gap-2"
+            @submit.prevent="handleRename(cat.id)"
+          >
+            <Input
+              v-model="editingTitle"
+              type="text"
+              class="flex-1"
+            />
+            <AppButton size="sm" type="submit" variant="primary">
               {{ t('common.save') }}
             </AppButton>
-            <button
-              v-else
-              type="button"
-              class="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-              @click="
-                () => {
-                  editingId = cat.id
-                  editingTitle = cat.title
-                }
-              "
-            >
-              <Icon icon="mingcute:edit-2-line" class="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              class="p-1.5 rounded-lg text-[var(--color-danger)] hover:bg-[var(--bg-hover)] cursor-pointer"
-              @click="handleDelete(cat.id)"
-            >
-              <Icon icon="mingcute:delete-2-line" class="w-4 h-4" />
-            </button>
-          </div>
+          </form>
+          <template v-else>
+            <span class="flex-1 truncate font-medium">{{ cat.title }}</span>
+
+            <div class="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="text-muted-foreground hover:text-foreground"
+                @click="
+                  () => {
+                    editingId = cat.id
+                    editingTitle = cat.title
+                  }
+                "
+              >
+                <Icon icon="mingcute:edit-2-line" class="w-4 h-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                class="text-destructive hover:text-destructive"
+                @click="handleDelete(cat.id)"
+              >
+                <Icon icon="mingcute:delete-2-line" class="w-4 h-4" />
+              </Button>
+            </div>
+          </template>
         </li>
       </ul>
     </div>

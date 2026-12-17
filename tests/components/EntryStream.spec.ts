@@ -2,8 +2,10 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import EntryStream from '@/components/stream/EntryStream.vue'
+import { HOVER_MARK_READ_DELAY_MS } from '@/composables/useHoverMarkRead'
 import { useAuthStore } from '@/stores/auth'
 import { useEntriesStore } from '@/stores/entries'
+import { usePreferencesStore } from '@/stores/preferences'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
 
 describe('EntryStream', () => {
@@ -67,5 +69,67 @@ describe('EntryStream', () => {
 
     await wrapper.find('[data-testid="mark-all-confirm-btn"]').trigger('click')
     expect(markAllSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks unread entry read on hover only when autoMarkReadOnHover is enabled', async () => {
+    vi.useFakeTimers()
+    try {
+      const entries = useEntriesStore()
+      const prefs = usePreferencesStore()
+      const markIdsSpy = vi.spyOn(entries, 'markIdsAsRead').mockResolvedValue(true)
+
+      const wrapper = mount(EntryStream, {
+        global: {
+          stubs: {
+            Teleport: true,
+          },
+        },
+      })
+
+      const firstItem = wrapper.find('[data-testid="entry-list-item"]')
+      const firstId = Number(firstItem.attributes('data-entry-id'))
+
+      // Disabled by default
+      await firstItem.trigger('mouseenter')
+      vi.advanceTimersByTime(HOVER_MARK_READ_DELAY_MS)
+      expect(markIdsSpy).not.toHaveBeenCalled()
+
+      // Enable hover mark read
+      prefs.reading.autoMarkReadOnHover = true
+      await firstItem.trigger('mouseenter')
+      vi.advanceTimersByTime(HOVER_MARK_READ_DELAY_MS)
+      expect(markIdsSpy).toHaveBeenCalledTimes(1)
+      expect(markIdsSpy).toHaveBeenCalledWith([firstId])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('toggles between unread-only and all entries via the top header toggle button', async () => {
+    const entries = useEntriesStore()
+    const loadSpy = vi.spyOn(entries, 'loadEntries').mockResolvedValue()
+
+    const wrapper = mount(EntryStream, {
+      global: {
+        stubs: {
+          Teleport: true,
+        },
+      },
+    })
+
+    const toggleBtn = wrapper.find('[data-testid="toggle-unread-btn"]')
+    expect(toggleBtn.attributes('aria-pressed')).toBe('true')
+
+    // From unread scope -> switches to all scope
+    await toggleBtn.trigger('click')
+    expect(entries.activeScope).toEqual({ type: 'all' })
+    expect(entries.filters.status).toBe('all')
+    expect(toggleBtn.attributes('aria-pressed')).toBe('false')
+
+    // Clicking again in all scope switches status filter to unread
+    await toggleBtn.trigger('click')
+    expect(entries.filters.status).toBe('unread')
+    expect(toggleBtn.attributes('aria-pressed')).toBe('true')
+    expect(loadSpy).toHaveBeenCalledTimes(2)
   })
 })

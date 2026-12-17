@@ -1,6 +1,128 @@
 @import 'tailwindcss';
 @import './tokens.css';
 @import './prose.css';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+@custom-variant data-open (&:where([data-state=open], [data-open]));
+@custom-variant data-closed (&:where([data-state=closed], [data-closed]));
+@custom-variant data-checked (&:where([data-state=checked], [data-checked]));
+@custom-variant data-unchecked (&:where([data-state=unchecked], [data-unchecked]));
+@custom-variant data-active (&:where([data-state=active], [data-active]));
+@custom-variant data-horizontal (&:where([data-orientation=horizontal], [data-horizontal]));
+@custom-variant data-vertical (&:where([data-orientation=vertical], [data-vertical]));
+@custom-variant data-disabled (&:where([data-disabled], :disabled));
+
+@theme inline {
+  --font-heading: var(--font-ui);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #ff5c00;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f6;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f6;
+  --muted-foreground: #64646c;
+  --accent: #f0f1f4;
+  --accent-foreground: #18181b;
+  --destructive: #ef4444;
+  --border: rgba(0, 0, 0, 0.085);
+  --input: rgba(0, 0, 0, 0.14);
+  --ring: #ff5c00;
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: #f7f7f9;
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: #ff5c00;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eceef2;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: rgba(0, 0, 0, 0.08);
+  --sidebar-ring: #ff5c00;
+}
+
+.dark {
+  --background: #0f1012;
+  --foreground: #f4f4f5;
+  --card: #17181d;
+  --card-foreground: #f4f4f5;
+  --popover: #191a20;
+  --popover-foreground: #f4f4f5;
+  --primary: #ff6a1a;
+  --primary-foreground: #ffffff;
+  --secondary: #202229;
+  --secondary-foreground: #f4f4f5;
+  --muted: #1b1c22;
+  --muted-foreground: #9ca3af;
+  --accent: #24262f;
+  --accent-foreground: #f4f4f5;
+  --destructive: #f87171;
+  --border: rgba(255, 255, 255, 0.09);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #ff6a1a;
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: #141519;
+  --sidebar-foreground: #f4f4f5;
+  --sidebar-primary: #ff6a1a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #21232b;
+  --sidebar-accent-foreground: #f4f4f5;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #ff6a1a;
+}
 
 @layer base {
   html,
@@ -10,14 +132,18 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-ui);
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   * {
+    @apply border-border outline-ring/50;
     box-sizing: border-box;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-size: var(--ui-font-size, 14px);
   }
 }
 
@@ -25,17 +151,16 @@
   background-color: var(--bg-glass);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border);
   box-shadow: var(--shadow-glass);
 }
 
 .sidebar-surface {
-  background-color: var(--bg-sidebar);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  background-color: var(--sidebar);
+  color: var(--sidebar-foreground);
 }
 
-/* Subtle custom scrollbars matching macOS/Folo aesthetic */
+/* Subtle custom scrollbars matching macOS/shadcn aesthetic */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -46,7 +171,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(128, 128, 128, 0.25);
+  background: rgba(128, 128, 128, 0.24);
   border-radius: 999px;
 }
 

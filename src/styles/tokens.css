@@ -1,34 +1,36 @@
 /**
  * FluxLook Design Tokens
- * Combines Apple UIKit adaptive surfaces with Folo's warm orange accent and subtle glassmorphic depth.
+ * Harmonized with shadcn-vue semantic variables and warm orange brand accent.
  */
 
 :root {
   color-scheme: light;
 
+  /* Brand */
+  --brand: #ff5c00;
+  --brand-hover: #e55200;
+  --brand-soft: rgba(255, 92, 0, 0.11);
+
   /* Surfaces */
   --bg-canvas: #ffffff;
-  --bg-sidebar: rgba(245, 245, 247, 0.85);
-  --bg-stream: #fcfcfd;
-  --bg-elevated: #f7f7fa;
-  --bg-glass: rgba(255, 255, 255, 0.86);
+  --bg-sidebar: #f7f7f9;
+  --bg-stream: #f9f9fb;
+  --bg-elevated: #f4f4f6;
+  --bg-glass: rgba(255, 255, 255, 0.92);
   --bg-hover: rgba(0, 0, 0, 0.045);
-  --bg-active: rgba(255, 92, 0, 0.11);
+  --bg-active: rgba(255, 92, 0, 0.1);
   --bg-code: #f4f4f6;
 
   /* Borders */
   --border-hairline: rgba(0, 0, 0, 0.08);
-  --border-strong: rgba(0, 0, 0, 0.14);
+  --border-strong: rgba(0, 0, 0, 0.15);
 
   /* Typography */
-  --text-primary: #1d1d1f;
-  --text-secondary: #6e6e73;
-  --text-tertiary: #aeaeb2;
+  --text-primary: #18181b;
+  --text-secondary: #64646c;
+  --text-tertiary: #a1a1aa;
 
-  /* Brand & Semantic */
-  --accent: #ff5c00;
-  --accent-hover: #e55200;
-  --accent-soft: rgba(255, 92, 0, 0.12);
+  /* Semantic */
   --color-starred: #f59e0b;
   --color-danger: #ef4444;
   --color-success: #10b981;
@@ -47,14 +49,18 @@
 :root.dark {
   color-scheme: dark;
 
-  --bg-canvas: #111113;
-  --bg-sidebar: rgba(24, 24, 27, 0.86);
-  --bg-stream: #151518;
-  --bg-elevated: #1b1b1f;
-  --bg-glass: rgba(28, 28, 32, 0.88);
+  --brand: #ff6a1a;
+  --brand-hover: #ff7e38;
+  --brand-soft: rgba(255, 106, 26, 0.16);
+
+  --bg-canvas: #0f1012;
+  --bg-sidebar: #141519;
+  --bg-stream: #131418;
+  --bg-elevated: #1c1d23;
+  --bg-glass: rgba(24, 25, 30, 0.92);
   --bg-hover: rgba(255, 255, 255, 0.06);
-  --bg-active: rgba(255, 92, 0, 0.16);
-  --bg-code: #1b1b20;
+  --bg-active: rgba(255, 106, 26, 0.16);
+  --bg-code: #181920;
 
   --border-hairline: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.16);
@@ -63,9 +69,6 @@
   --text-secondary: #a1a1aa;
   --text-tertiary: #71717a;
 
-  --accent: #ff5c00;
-  --accent-hover: #ff7020;
-  --accent-soft: rgba(255, 92, 0, 0.18);
   --color-starred: #fbbf24;
   --color-danger: #f87171;
   --color-success: #34d399;

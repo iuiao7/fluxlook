@@ -1,7 +1,8 @@
 <script lang="ts">
 /**
- * Middle EntryStream pane rendering filtered, deduplicated entries in a
- * Folo-inspired compact list with right-aligned cover thumbnails, scroll-to-read, and pagination.
+ * Middle EntryStream pane rendering date-grouped, deduplicated entries in a
+ * Folo-inspired compact timeline with right-aligned cover thumbnails, scroll/hover-to-read,
+ * quick Unread/All switching, and pagination.
  *
  * @component
  */
@@ -13,13 +14,21 @@ import { computed, ref, watch } from 'vue'
 import AppButton from '@/components/common/AppButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { useAutoMarkRead } from '@/composables/useAutoMarkRead'
+import { useHoverMarkRead } from '@/composables/useHoverMarkRead'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
 import { useEntriesStore } from '@/stores/entries'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
+import type { MinifluxEntry } from '@/types'
+import { formatDateGroupLabel } from '@/utils/date'
 import EntryListItem from './EntryListItem.vue'
 import StreamHeader from './StreamHeader.vue'
+
+interface DateGroupSection {
+  label: string
+  entries: MinifluxEntry[]
+}
 
 const emit = defineEmits<{
   entrySelected: [id: number]
@@ -29,7 +38,7 @@ const emit = defineEmits<{
 const entriesStore = useEntriesStore()
 const subscriptionsStore = useSubscriptionsStore()
 const preferencesStore = usePreferencesStore()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { showToast } = useToast()
 
 const headerRef = ref<InstanceType<typeof StreamHeader> | null>(null)
@@ -49,11 +58,36 @@ const scopeTitle = computed<string>(() => {
   return t('sidebar.unread')
 })
 
+const groupedSections = computed<DateGroupSection[]>(() => {
+  const sections: DateGroupSection[] = []
+  for (const entry of entriesStore.items) {
+    const label = formatDateGroupLabel(entry.published_at, locale.value) || t('common.noData')
+    const current = sections[sections.length - 1]
+    if (current && current.label === label) {
+      current.entries.push(entry)
+    } else {
+      sections.push({ label, entries: [entry] })
+    }
+  }
+  return sections
+})
+
 const autoReadEnabled = computed(() => preferencesStore.reading.autoMarkReadOnScroll)
+const hoverReadEnabled = computed(() => preferencesStore.reading.autoMarkReadOnHover)
 
 const { observeEntry } = useAutoMarkRead(listContainerRef, autoReadEnabled, (ids) => {
   void entriesStore.markIdsAsRead(ids)
 })
+
+const {
+  handleHoverEnter,
+  handleHoverLeave,
+  clearPending: clearPendingHover,
+} = useHoverMarkRead(hoverReadEnabled, (id) => {
+  void entriesStore.markIdsAsRead([id])
+})
+
+watch(() => entriesStore.activeScope, clearPendingHover)
 
 function resolveFeedTitle(feedId: number, fallbackTitle?: string): string {
   return (
@@ -64,6 +98,19 @@ function resolveFeedTitle(feedId: number, fallbackTitle?: string): string {
 function handleSelectEntry(id: number): void {
   void entriesStore.selectEntry(id)
   emit('entrySelected', id)
+}
+
+function handleToggleUnreadOnly(): void {
+  const scope = entriesStore.activeScope
+  if (scope.type === 'unread') {
+    entriesStore.setScope({ type: 'all' })
+  } else if (scope.type === 'history') {
+    return
+  } else {
+    const nextStatus = entriesStore.filters.status === 'unread' ? 'all' : 'unread'
+    entriesStore.setFilters({ status: nextStatus })
+  }
+  void entriesStore.loadEntries(true)
 }
 
 async function handleMarkAllRead(): Promise<void> {
@@ -93,7 +140,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="h-full flex flex-col overflow-hidden">
+  <div class="h-full flex flex-col overflow-hidden bg-background">
     <StreamHeader
       ref="headerRef"
       :title="scopeTitle"
@@ -124,6 +171,7 @@ defineExpose({
           void entriesStore.loadEntries(true)
         }
       "
+      @toggle-unread-only="handleToggleUnreadOnly"
       @submit-search="() => void entriesStore.loadEntries(true)"
       @refresh="() => void entriesStore.loadEntries(true)"
       @mark-all-read="handleMarkAllRead"
@@ -131,7 +179,7 @@ defineExpose({
       @open-drawer="emit('openDrawer')"
     />
 
-    <div ref="listContainerRef" class="flex-1 overflow-y-auto p-2">
+    <div ref="listContainerRef" class="flex-1 overflow-y-auto">
       <EmptyState
         v-if="!entriesStore.isLoading && entriesStore.items.length === 0"
         icon="mingcute:inbox-2-line"
@@ -139,20 +187,30 @@ defineExpose({
         :description="t('stream.emptyDesc')"
       />
 
-      <div v-else class="space-y-1">
-        <div
-          v-for="entry in entriesStore.items"
-          :key="entry.id"
-          :ref="(el) => observeEntry(el as HTMLElement | null, entry.id)"
-        >
-          <EntryListItem
-            :entry="entry"
-            :feed-title="resolveFeedTitle(entry.feed_id, entry.feed?.title)"
-            :feed-icon="subscriptionsStore.icons[entry.feed_id] ?? null"
-            :active="entriesStore.activeEntryId === entry.id"
-            @select="handleSelectEntry"
-          />
-        </div>
+      <div v-else class="pb-4">
+        <section v-for="section in groupedSections" :key="section.label">
+          <h2 class="px-5 pt-3.5 pb-1 text-sm font-semibold text-foreground">
+            {{ section.label }}
+          </h2>
+          <div class="px-1.5 divide-y divide-border/50">
+            <div
+              v-for="entry in section.entries"
+              :key="entry.id"
+              :ref="(el) => observeEntry(el as HTMLElement | null, entry.id)"
+              class="py-0.5"
+            >
+              <EntryListItem
+                :entry="entry"
+                :feed-title="resolveFeedTitle(entry.feed_id, entry.feed?.title)"
+                :feed-icon="subscriptionsStore.icons[entry.feed_id] ?? null"
+                :active="entriesStore.activeEntryId === entry.id"
+                @select="handleSelectEntry"
+                @hover-enter="(id) => handleHoverEnter(id, entry.status)"
+                @hover-leave="handleHoverLeave"
+              />
+            </div>
+          </div>
+        </section>
       </div>
 
       <div v-if="entriesStore.hasMore" class="py-3 flex justify-center">

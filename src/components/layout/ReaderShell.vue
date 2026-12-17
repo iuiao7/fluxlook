@@ -12,6 +12,7 @@ export default {}
 
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { useI18n } from '@/composables/useI18n'
 import { useResizablePanes } from '@/composables/useResizablePanes'
 import { usePreferencesStore } from '@/stores/preferences'
 
@@ -39,6 +40,7 @@ const emit = defineEmits<{
 }>()
 
 const preferencesStore = usePreferencesStore()
+const { t } = useI18n()
 
 const { layoutMode, startResize } = useResizablePanes({
   sidebarWidth: preferencesStore.sidebarWidth,
@@ -53,12 +55,12 @@ const { layoutMode, startResize } = useResizablePanes({
 </script>
 
 <template>
-  <div class="h-screen w-screen overflow-hidden flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+  <div class="h-screen w-screen overflow-hidden flex bg-background text-foreground">
     <!-- Desktop Sidebar -->
     <template v-if="layoutMode === 'desktop'">
       <aside
         v-if="!preferencesStore.sidebarCollapsed"
-        class="sidebar-surface shrink-0 h-full border-r border-[var(--border-hairline)] flex flex-col overflow-hidden"
+        class="sidebar-surface shrink-0 h-full border-r border-border flex flex-col overflow-hidden"
         :style="{ width: `${preferencesStore.sidebarWidth}px` }"
       >
         <slot name="sidebar" />
@@ -68,13 +70,13 @@ const { layoutMode, startResize } = useResizablePanes({
         v-if="!preferencesStore.sidebarCollapsed"
         role="separator"
         aria-orientation="vertical"
-        class="w-1 -ml-0.5 cursor-col-resize hover:bg-[var(--accent)]/40 transition-colors shrink-0 z-10"
+        class="w-1 -ml-0.5 cursor-col-resize hover:bg-primary/40 transition-colors shrink-0 z-10"
         @pointerdown="startResize('sidebar', $event, preferencesStore.sidebarWidth)"
       />
 
       <!-- Middle Stream -->
       <section
-        class="shrink-0 h-full border-r border-[var(--border-hairline)] bg-[var(--bg-stream)] flex flex-col overflow-hidden"
+        class="shrink-0 h-full border-r border-border bg-background flex flex-col overflow-hidden"
         :style="{ width: `${preferencesStore.streamWidth}px` }"
       >
         <slot name="stream" />
@@ -83,12 +85,12 @@ const { layoutMode, startResize } = useResizablePanes({
       <div
         role="separator"
         aria-orientation="vertical"
-        class="w-1 -ml-0.5 cursor-col-resize hover:bg-[var(--accent)]/40 transition-colors shrink-0 z-10"
+        class="w-1 -ml-0.5 cursor-col-resize hover:bg-primary/40 transition-colors shrink-0 z-10"
         @pointerdown="startResize('stream', $event, preferencesStore.streamWidth)"
       />
 
       <!-- Right Reader -->
-      <main class="flex-1 min-w-0 h-full bg-[var(--bg-canvas)] flex flex-col overflow-hidden">
+      <main class="flex-1 min-w-0 h-full bg-background flex flex-col overflow-hidden">
         <slot name="reader" />
       </main>
     </template>
@@ -102,18 +104,18 @@ const { layoutMode, startResize } = useResizablePanes({
       />
       <aside
         v-if="props.tabletDrawerOpen"
-        class="sidebar-surface fixed inset-y-0 left-0 z-50 w-72 border-r border-[var(--border-hairline)] flex flex-col overflow-hidden shadow-2xl"
+        class="sidebar-surface fixed inset-y-0 left-0 z-50 w-72 border-r border-border flex flex-col overflow-hidden shadow-2xl"
       >
         <slot name="sidebar" />
       </aside>
 
       <section
-        class="w-[330px] shrink-0 h-full border-r border-[var(--border-hairline)] bg-[var(--bg-stream)] flex flex-col overflow-hidden"
+        class="w-[330px] shrink-0 h-full border-r border-border bg-background flex flex-col overflow-hidden"
       >
         <slot name="stream" />
       </section>
 
-      <main class="flex-1 min-w-0 h-full bg-[var(--bg-canvas)] flex flex-col overflow-hidden">
+      <main class="flex-1 min-w-0 h-full bg-background flex flex-col overflow-hidden">
         <slot name="reader" />
       </main>
     </template>
@@ -130,27 +132,27 @@ const { layoutMode, startResize } = useResizablePanes({
 
         <div
           v-show="props.mobilePane === 'stream'"
-          class="flex-1 h-full bg-[var(--bg-stream)] flex flex-col overflow-hidden"
+          class="flex-1 h-full bg-background flex flex-col overflow-hidden"
         >
           <slot name="stream" />
         </div>
 
         <div
           v-show="props.mobilePane === 'reader'"
-          class="flex-1 h-full bg-[var(--bg-canvas)] flex flex-col overflow-hidden"
+          class="flex-1 h-full bg-background flex flex-col overflow-hidden"
         >
           <div
-            class="h-11 px-3 border-b border-[var(--border-hairline)] flex items-center gap-2 shrink-0"
+            class="h-12 px-3 border-b border-border flex items-center gap-2 shrink-0"
           >
             <button
               type="button"
-              class="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
               @click="emit('update:mobilePane', 'stream')"
             >
               <Icon icon="mingcute:left-line" class="w-4 h-4" />
-              <span>返回</span>
+              <span>{{ t('common.back') }}</span>
             </button>
-            <span class="text-xs font-medium truncate text-[var(--text-primary)]">
+            <span class="text-xs font-medium truncate text-foreground">
               {{ mobileHeaderTitle }}
             </span>
           </div>

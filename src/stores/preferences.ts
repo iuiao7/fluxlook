@@ -33,6 +33,7 @@ function createDefaultPreferences(): ReaderPreferences {
     appearance: {
       uiFontSize: 14,
       uiFontFamily: 'system',
+      accentColor: '#ff5c00',
     },
     sidebarCollapsed: false,
     sidebarWidth: 256,
@@ -46,6 +47,7 @@ function createDefaultPreferences(): ReaderPreferences {
     },
     reading: {
       autoMarkReadOnScroll: false,
+      autoMarkReadOnHover: false,
       deduplicateMode: 'none',
       openOriginalInNewTab: true,
       defaultFetchFullText: false,
@@ -158,6 +160,12 @@ export const usePreferencesStore = defineStore('preferences', () => {
         }
         if (typeof parsed.appearance.uiFontFamily === 'string') {
           appearance.uiFontFamily = parsed.appearance.uiFontFamily
+        }
+        if (
+          typeof parsed.appearance.accentColor === 'string' &&
+          /^#[0-9a-fA-F]{6}$/.test(parsed.appearance.accentColor.trim())
+        ) {
+          appearance.accentColor = parsed.appearance.accentColor.trim()
         }
       }
       if (typeof parsed.sidebarCollapsed === 'boolean') {

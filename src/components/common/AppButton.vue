@@ -1,7 +1,7 @@
 <script lang="ts">
 /**
- * Reusable Folo-styled action button supporting primary (warm orange), secondary,
- * ghost, and danger variants across sm/md sizes.
+ * Reusable action button delegating to shadcn-vue `Button` across primary, secondary,
+ * ghost, and danger variants.
  *
  * @component
  */
@@ -10,6 +10,7 @@ export default {}
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Button, type ButtonVariants } from '@/components/ui/button'
 
 const props = withDefaults(
   defineProps<{
@@ -33,36 +34,31 @@ const props = withDefaults(
   },
 )
 
-const variantClasses = computed(() => {
+const mappedVariant = computed<ButtonVariants['variant']>(() => {
   switch (props.variant) {
     case 'primary':
-      return 'bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] shadow-xs'
+      return 'default'
     case 'danger':
-      return 'bg-[var(--color-danger)] text-white hover:opacity-90'
+      return 'destructive'
     case 'ghost':
-      return 'bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+      return 'ghost'
     default:
-      return 'bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-hairline)] hover:bg-[var(--bg-hover)]'
+      return 'outline'
   }
 })
 
-const sizeClasses = computed(() =>
-  props.size === 'sm' ? 'h-8 px-2.5 text-xs gap-1.5 rounded-lg' : 'h-9 px-3.5 text-sm gap-2 rounded-xl',
+const mappedSize = computed<ButtonVariants['size']>(() =>
+  props.size === 'sm' ? 'sm' : 'default',
 )
 </script>
 
 <template>
-  <button
+  <Button
     :type="type"
+    :variant="mappedVariant"
+    :size="mappedSize"
     :disabled="disabled || loading"
-    :class="[
-      'inline-flex items-center justify-center font-medium transition-colors select-none cursor-pointer',
-      'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]',
-      'disabled:opacity-50 disabled:cursor-not-allowed',
-      variantClasses,
-      sizeClasses,
-    ]"
   >
     <slot />
-  </button>
+  </Button>
 </template>

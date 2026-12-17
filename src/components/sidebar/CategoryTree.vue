@@ -42,17 +42,17 @@ const categoryUnread = computed(() => subscriptionsStore.getCategoryUnread(props
   <div class="space-y-0.5">
     <div
       :class="[
-        'flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[13px] transition-colors cursor-pointer select-none',
+        'flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-sm transition-colors cursor-pointer select-none',
         isCategoryActive
-          ? 'bg-[var(--bg-active)] text-[var(--accent)] font-semibold'
-          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
+          ? 'bg-background text-primary font-semibold shadow-xs border border-border/70'
+          : 'text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground border border-transparent',
       ]"
       @click="emit('selectScope', { type: 'category', categoryId: category.id })"
     >
       <button
         type="button"
         :data-testid="`category-toggle-${category.id}`"
-        class="p-0.5 rounded hover:bg-[var(--bg-hover)] text-[var(--text-tertiary)] cursor-pointer"
+        class="p-0.5 rounded hover:bg-accent text-muted-foreground cursor-pointer"
         @click.stop="expanded = !expanded"
       >
         <Icon
@@ -62,7 +62,7 @@ const categoryUnread = computed(() => subscriptionsStore.getCategoryUnread(props
       </button>
       <Icon icon="mingcute:folder-2-line" class="w-4 h-4 shrink-0" />
       <span class="flex-1 truncate font-medium">{{ category.title }}</span>
-      <span v-if="categoryUnread > 0" class="text-[11px] tabular-nums shrink-0">
+      <span v-if="categoryUnread > 0" class="text-xs tabular-nums text-muted-foreground shrink-0">
         {{ categoryUnread }}
       </span>
     </div>

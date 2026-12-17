@@ -65,6 +65,8 @@ export interface AppearancePreferences {
   uiFontSize: number
   /** Global UI font preset (`system` | `sans` | `serif` | `mono`) or custom font-family string. */
   uiFontFamily: string
+  /** Primary brand accent hex color (defaults to `#ff5c00`). */
+  accentColor: string
 }
 
 /**
@@ -86,7 +88,10 @@ export interface TypographyPreferences {
  * Behavioral preferences controlling reading workflows.
  */
 export interface ReadingPreferences {
+  /** Mark entries read automatically when scrolled past the top of the list viewport. */
   autoMarkReadOnScroll: boolean
+  /** Mark unread entries read automatically after briefly hovering over them in the list. */
+  autoMarkReadOnHover: boolean
   deduplicateMode: DeduplicateMode
   openOriginalInNewTab: boolean
   defaultFetchFullText: boolean
