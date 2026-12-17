@@ -164,18 +164,14 @@ onBeforeUnmount(detachPadListeners)
             data-testid="accent-color-custom-btn"
             :aria-label="customLabel"
             :aria-expanded="panelOpen"
-            :style="
-              isCustomActive
-                ? { backgroundColor: normalizedColor }
-                : {
-                    background:
-                      'conic-gradient(from 90deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444)',
-                  }
-            "
+            :style="isCustomActive ? { backgroundColor: normalizedColor } : undefined"
             :class="[
-              'w-6 h-6 rounded-full flex items-center justify-center transition-transform cursor-pointer hover:scale-105 border border-border/70',
-              isCustomActive || panelOpen
+              'w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer hover:scale-105',
+              isCustomActive
                 ? 'ring-2 ring-offset-2 ring-offset-background ring-foreground/40 scale-105'
+                : 'bg-muted border border-border text-muted-foreground hover:text-foreground hover:border-foreground/40',
+              !isCustomActive && panelOpen
+                ? 'ring-2 ring-offset-2 ring-offset-background ring-foreground/30 text-foreground'
                 : '',
             ]"
             @click="panelOpen = !panelOpen"
@@ -188,12 +184,7 @@ onBeforeUnmount(detachPadListeners)
                 isLightHexColor(normalizedColor) ? 'text-zinc-900' : 'text-white',
               ]"
             />
-            <span
-              v-else
-              class="w-3 h-3 rounded-full bg-background/95 flex items-center justify-center shadow-2xs"
-            >
-              <Icon icon="mingcute:palette-line" class="w-2.5 h-2.5 text-foreground" />
-            </span>
+            <Icon v-else icon="mingcute:palette-line" class="w-3.5 h-3.5" />
           </button>
         </AppTooltip>
       </div>
