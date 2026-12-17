@@ -27,6 +27,7 @@ export const useEntriesStore = defineStore('entries', () => {
   const { showToast } = useToast()
 
   const rawItems = ref<MinifluxEntry[]>([])
+  const fallbackEntry = ref<MinifluxEntry | null>(null)
   const total = ref(0)
   const activeScope = ref<ScopeTarget>({ type: 'unread' })
   const activeEntryId = ref<number | null>(null)
@@ -56,9 +57,11 @@ export const useEntriesStore = defineStore('entries', () => {
     deduplicateEntries(rawItems.value, preferencesStore.reading.deduplicateMode),
   )
 
-  /** Currently selected article in EntryReader. */
+  /** Currently selected article in EntryReader (falls back to individually fetched entry when deep-linked). */
   const activeEntry = computed<MinifluxEntry | null>(
-    () => rawItems.value.find((e) => e.id === activeEntryId.value) ?? null,
+    () =>
+      rawItems.value.find((e) => e.id === activeEntryId.value) ??
+      (fallbackEntry.value?.id === activeEntryId.value ? fallbackEntry.value : null),
   )
 
   const hasMore = computed<boolean>(() => rawItems.value.length < total.value)
@@ -101,6 +104,7 @@ export const useEntriesStore = defineStore('entries', () => {
   function setScope(scope: ScopeTarget): void {
     activeScope.value = scope
     activeEntryId.value = null
+    fallbackEntry.value = null
 
     if (scope.type === 'unread') {
       filters.status = 'unread'
@@ -201,6 +205,32 @@ export const useEntriesStore = defineStore('entries', () => {
   }
 
   /**
+   * Restores an entry selection from a URL deep link (`?entry=<id>`), fetching it directly
+   * via `/v1/entries/{id}` when it is not present in the currently loaded list page.
+   */
+  async function restoreEntrySelection(entryId: number): Promise<void> {
+    const existing = rawItems.value.find((e) => e.id === entryId)
+    if (existing) {
+      await selectEntry(entryId)
+      return
+    }
+    const api = authStore.api
+    if (!api) return
+    try {
+      const fetched = await api.getEntry(entryId)
+      fallbackEntry.value = fetched
+      activeEntryId.value = fetched.id
+      if (preferencesStore.reading.defaultFetchFullText && !fullContentCache[fetched.id]) {
+        await fetchFullContent(fetched.id)
+      }
+    } catch {
+      // Entry may have been purged; keep stream view without blocking
+      activeEntryId.value = null
+      fallbackEntry.value = null
+    }
+  }
+
+  /**
    * Optimistically marks a batch of entry IDs as `'read'` and rolls back on failure
    * using relative clamped deltas so concurrent mutations remain accurate.
    */
@@ -248,13 +278,20 @@ export const useEntriesStore = defineStore('entries', () => {
     }
   }
 
+  function findEntryById(entryId: number): MinifluxEntry | undefined {
+    return (
+      rawItems.value.find((e) => e.id === entryId) ??
+      (fallbackEntry.value?.id === entryId ? fallbackEntry.value : undefined)
+    )
+  }
+
   /**
    * Optimistically toggles read/unread status for a single entry, rolling back on API failure
    * via the exact clamped counter delta applied.
    */
   async function toggleReadStatus(entryId: number): Promise<boolean> {
     const api = authStore.api
-    const entry = rawItems.value.find((e) => e.id === entryId)
+    const entry = findEntryById(entryId)
     if (!api || !entry) return false
 
     const prevStatus: EntryStatus = entry.status
@@ -298,7 +335,7 @@ export const useEntriesStore = defineStore('entries', () => {
    */
   async function toggleBookmark(entryId: number): Promise<boolean> {
     const api = authStore.api
-    const entry = rawItems.value.find((e) => e.id === entryId)
+    const entry = findEntryById(entryId)
     if (!api || !entry) return false
 
     const prevStarred = entry.starred
@@ -377,6 +414,7 @@ export const useEntriesStore = defineStore('entries', () => {
     activeAbortController = null
     latestRequestId++
     rawItems.value = []
+    fallbackEntry.value = null
     total.value = 0
     activeScope.value = { type: 'unread' }
     activeEntryId.value = null
@@ -414,6 +452,7 @@ export const useEntriesStore = defineStore('entries', () => {
     setFilters,
     loadEntries,
     selectEntry,
+    restoreEntrySelection,
     markIdsAsRead,
     toggleReadStatus,
     toggleBookmark,

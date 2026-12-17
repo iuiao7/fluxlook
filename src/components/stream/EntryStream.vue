@@ -1,7 +1,7 @@
 <script lang="ts">
 /**
- * Middle EntryStream pane rendering filtered, deduplicated entries across
- * `list`, `card`, and `gallery` views with scroll-to-read support and pagination.
+ * Middle EntryStream pane rendering filtered, deduplicated entries in a
+ * Folo-inspired compact list with right-aligned cover thumbnails, scroll-to-read, and pagination.
  *
  * @component
  */
@@ -18,9 +18,6 @@ import { useToast } from '@/composables/useToast'
 import { useEntriesStore } from '@/stores/entries'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
-import type { ViewMode } from '@/types'
-import EntryCardItem from './EntryCardItem.vue'
-import EntryGalleryItem from './EntryGalleryItem.vue'
 import EntryListItem from './EntryListItem.vue'
 import StreamHeader from './StreamHeader.vue'
 
@@ -37,11 +34,6 @@ const { showToast } = useToast()
 
 const headerRef = ref<InstanceType<typeof StreamHeader> | null>(null)
 const listContainerRef = ref<HTMLElement | null>(null)
-
-const currentViewMode = computed<ViewMode>({
-  get: () => preferencesStore.getViewModeForScope(entriesStore.activeScope),
-  set: (mode) => preferencesStore.setViewModeForScope(entriesStore.activeScope, mode),
-})
 
 const scopeTitle = computed<string>(() => {
   const scope = entriesStore.activeScope
@@ -107,14 +99,12 @@ defineExpose({
       :title="scopeTitle"
       :scope-type="entriesStore.activeScope.type"
       :total-count="entriesStore.total"
-      :view-mode="currentViewMode"
       :search-query="entriesStore.filters.search"
       :status-filter="entriesStore.filters.status"
       :date-range="entriesStore.filters.dateRange"
       :direction="entriesStore.filters.direction"
       :sidebar-collapsed="preferencesStore.sidebarCollapsed"
       :loading="entriesStore.isLoading"
-      @update:view-mode="(m) => (currentViewMode = m)"
       @update:search-query="(q) => entriesStore.setSearch(q)"
       @update:status-filter="
         (st) => {
@@ -149,7 +139,7 @@ defineExpose({
         :description="t('stream.emptyDesc')"
       />
 
-      <div v-else-if="currentViewMode === 'list'" class="space-y-1">
+      <div v-else class="space-y-1">
         <div
           v-for="entry in entriesStore.items"
           :key="entry.id"
@@ -159,37 +149,6 @@ defineExpose({
             :entry="entry"
             :feed-title="resolveFeedTitle(entry.feed_id, entry.feed?.title)"
             :feed-icon="subscriptionsStore.icons[entry.feed_id] ?? null"
-            :active="entriesStore.activeEntryId === entry.id"
-            @select="handleSelectEntry"
-          />
-        </div>
-      </div>
-
-      <div v-else-if="currentViewMode === 'card'" class="space-y-2.5">
-        <div
-          v-for="entry in entriesStore.items"
-          :key="entry.id"
-          :ref="(el) => observeEntry(el as HTMLElement | null, entry.id)"
-        >
-          <EntryCardItem
-            :entry="entry"
-            :feed-title="resolveFeedTitle(entry.feed_id, entry.feed?.title)"
-            :feed-icon="subscriptionsStore.icons[entry.feed_id] ?? null"
-            :active="entriesStore.activeEntryId === entry.id"
-            @select="handleSelectEntry"
-          />
-        </div>
-      </div>
-
-      <div v-else class="grid grid-cols-2 gap-2">
-        <div
-          v-for="entry in entriesStore.items"
-          :key="entry.id"
-          :ref="(el) => observeEntry(el as HTMLElement | null, entry.id)"
-        >
-          <EntryGalleryItem
-            :entry="entry"
-            :feed-title="resolveFeedTitle(entry.feed_id, entry.feed?.title)"
             :active="entriesStore.activeEntryId === entry.id"
             @select="handleSelectEntry"
           />

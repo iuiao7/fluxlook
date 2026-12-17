@@ -89,4 +89,37 @@ describe('Management Modals', () => {
     expect(wrapper.find('[data-testid="shortcut-conflict"]').exists()).toBe(true)
     expect(prefs.shortcuts.toggleStar).toBe('s')
   })
+
+  it('SettingsModal updates global font size/custom font and content lineHeight/maxWidth sliders', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<div />' } },
+        { path: '/login', name: 'login', component: { template: '<div />' } },
+      ],
+    })
+    const prefs = usePreferencesStore()
+
+    const wrapper = mount(SettingsModal, {
+      props: { open: true },
+      global: {
+        plugins: [router],
+        stubs: { Teleport: true },
+      },
+    })
+
+    await wrapper.find('[data-testid="ui-font-size-slider"]').setValue('16')
+    await wrapper.find('[data-testid="ui-font-family-input"]').setValue("'LXGW WenKai', sans-serif")
+    expect(prefs.appearance.uiFontSize).toBe(16)
+    expect(prefs.appearance.uiFontFamily).toBe("'LXGW WenKai', sans-serif")
+
+    await wrapper.find('[data-testid="settings-tab-typography"]').trigger('click')
+    await wrapper.find('[data-testid="content-line-height-slider"]').setValue('1.9')
+    await wrapper.find('[data-testid="content-max-width-slider"]').setValue('76')
+    await wrapper.find('[data-testid="content-font-family-input"]').setValue('Georgia, serif')
+
+    expect(prefs.typography.lineHeight).toBe(1.9)
+    expect(prefs.typography.maxWidth).toBe(76)
+    expect(prefs.typography.fontFamily).toBe('Georgia, serif')
+  })
 })

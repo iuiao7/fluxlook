@@ -1,7 +1,7 @@
 <script lang="ts">
 /**
  * Main 3-pane FluxLook reader view orchestrating sidebar, entry stream,
- * article reader, management modals, and global keyboard shortcuts.
+ * article reader, management modals, global keyboard shortcuts, and bidirectional URL sync.
  *
  * @component
  */
@@ -9,7 +9,8 @@ export default {}
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import ReaderShell, { type MobilePane } from '@/components/layout/ReaderShell.vue'
 import BatchManageModal from '@/components/modals/BatchManageModal.vue'
 import CategoryModal from '@/components/modals/CategoryModal.vue'
@@ -25,9 +26,17 @@ import { useToast } from '@/composables/useToast'
 import { useEntriesStore } from '@/stores/entries'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
-import type { MinifluxFeed } from '@/types'
+import type { MinifluxFeed, ScopeTarget } from '@/types'
+import {
+  buildRouteLocationFromState,
+  parseEntryIdFromRoute,
+  parseFiltersFromRoute,
+  parseScopeFromRoute,
+} from '@/utils/routeSync'
 import { sanitizeExternalUrl } from '@/utils/url'
 
+const route = useRoute()
+const router = useRouter()
 const subscriptionsStore = useSubscriptionsStore()
 const entriesStore = useEntriesStore()
 const preferencesStore = usePreferencesStore()
@@ -36,6 +45,8 @@ const { showToast } = useToast()
 const mobilePane = ref<MobilePane>('stream')
 const tabletDrawerOpen = ref(false)
 const streamRef = ref<InstanceType<typeof EntryStream> | null>(null)
+const readyForRouteSync = ref(false)
+let isApplyingRoute = false
 
 const subscribeOpen = ref(false)
 const settingsOpen = ref(false)
@@ -53,6 +64,13 @@ const anyModalOpen = computed(
     shortcutsOpen.value ||
     editingFeed.value !== null,
 )
+
+function sameScope(a: ScopeTarget, b: ScopeTarget): boolean {
+  if (a.type !== b.type) return false
+  if (a.type === 'category' && b.type === 'category') return a.categoryId === b.categoryId
+  if (a.type === 'feed' && b.type === 'feed') return a.feedId === b.feedId
+  return true
+}
 
 function stepActiveEntry(delta: -1 | 1): void {
   const list = entriesStore.items
@@ -112,11 +130,108 @@ useKeyboardShortcuts(
   anyModalOpen,
 )
 
+// Push/replace URL whenever reader scope, selected entry, or filters change
+watch(
+  [
+    () => entriesStore.activeScope,
+    () => entriesStore.activeEntryId,
+    () => entriesStore.filters.search,
+    () => entriesStore.filters.status,
+    () => entriesStore.filters.dateRange,
+    () => entriesStore.filters.direction,
+  ],
+  ([, newEntry], [, oldEntry]) => {
+    if (!readyForRouteSync.value || isApplyingRoute) return
+    const nextLoc = buildRouteLocationFromState(
+      entriesStore.activeScope,
+      entriesStore.activeEntryId,
+      entriesStore.filters,
+    )
+    const targetFullPath = router.resolve(nextLoc).fullPath
+    if (targetFullPath === route.fullPath) return
+
+    const prevPath = route.path
+    if (targetFullPath.split('?')[0] !== prevPath || newEntry !== oldEntry) {
+      void router.push(nextLoc)
+    } else {
+      void router.replace(nextLoc)
+    }
+  },
+  { deep: true },
+)
+
+// Restore state when navigating via browser Back / Forward buttons
+watch(
+  () => route.fullPath,
+  async () => {
+    if (!readyForRouteSync.value) return
+    const nextScope = parseScopeFromRoute(route)
+    const nextFilters = parseFiltersFromRoute(
+      route,
+      nextScope,
+      preferencesStore.reading.direction,
+    )
+    const nextEntryId = parseEntryIdFromRoute(route)
+
+    const scopeChanged = !sameScope(nextScope, entriesStore.activeScope)
+    const filtersChanged =
+      nextFilters.status !== entriesStore.filters.status ||
+      nextFilters.search !== entriesStore.filters.search ||
+      nextFilters.dateRange !== entriesStore.filters.dateRange ||
+      nextFilters.direction !== entriesStore.filters.direction
+
+    if (!scopeChanged && !filtersChanged && nextEntryId === entriesStore.activeEntryId) {
+      return
+    }
+
+    isApplyingRoute = true
+    try {
+      if (scopeChanged) {
+        entriesStore.setScope(nextScope)
+      }
+      if (filtersChanged) {
+        entriesStore.setFilters(nextFilters)
+      }
+      if (scopeChanged || filtersChanged) {
+        await entriesStore.loadEntries(true)
+      }
+      if (nextEntryId !== null) {
+        await entriesStore.restoreEntrySelection(nextEntryId)
+        mobilePane.value = 'reader'
+      } else {
+        entriesStore.activeEntryId = null
+      }
+    } finally {
+      isApplyingRoute = false
+    }
+  },
+)
+
 onMounted(async () => {
+  isApplyingRoute = true
   try {
+    const initialScope = parseScopeFromRoute(route)
+    const initialFilters = parseFiltersFromRoute(
+      route,
+      initialScope,
+      preferencesStore.reading.direction,
+    )
+    const initialEntryId = parseEntryIdFromRoute(route)
+
+    entriesStore.setScope(initialScope)
+    entriesStore.setFilters(initialFilters)
+
     await Promise.all([subscriptionsStore.fetchAll(), entriesStore.loadEntries(true)])
+
+    if (initialEntryId !== null) {
+      await entriesStore.restoreEntrySelection(initialEntryId)
+      mobilePane.value = 'reader'
+    }
   } catch (error) {
     showToast(error instanceof Error ? error.message : 'Failed to initialize workspace', 'error')
+  } finally {
+    isApplyingRoute = false
+    readyForRouteSync.value = true
   }
 })
 </script>

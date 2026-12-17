@@ -1,7 +1,7 @@
 <script lang="ts">
 /**
  * Sticky frosted header above EntryStream providing scope title, sidebar expand/menu trigger,
- * view-mode switcher (list / card / gallery), status/date filters, search, and batch mark-all-read.
+ * status/date/sort filters, search, and batch mark-all-read.
  *
  * @component
  */
@@ -21,7 +21,6 @@ import type {
   ScopeTarget,
   SortDirection,
   StreamStatusFilter,
-  ViewMode,
 } from '@/types'
 import SearchBar from './SearchBar.vue'
 
@@ -32,8 +31,6 @@ const props = defineProps<{
   scopeType?: ScopeTarget['type'] | BuiltinScopeType
   /** Total count returned by Miniflux for the current query. */
   totalCount: number
-  /** Active view mode. */
-  viewMode: ViewMode
   /** Current search query. */
   searchQuery: string
   /** Current status filter. */
@@ -49,7 +46,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  'update:viewMode': [mode: ViewMode]
   'update:searchQuery': [query: string]
   'update:statusFilter': [status: StreamStatusFilter]
   'update:dateRange': [range: DateRangeFilter]
@@ -103,46 +99,6 @@ defineExpose({
       </div>
 
       <div class="flex items-center gap-1 shrink-0">
-        <!-- View Switcher -->
-        <div class="inline-flex items-center p-0.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
-          <button
-            type="button"
-            data-testid="view-mode-list"
-            :title="t('stream.viewList')"
-            :class="[
-              'p-1 rounded-md cursor-pointer transition-colors',
-              viewMode === 'list' ? 'bg-[var(--bg-canvas)] text-[var(--accent)] shadow-xs' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]',
-            ]"
-            @click="emit('update:viewMode', 'list')"
-          >
-            <Icon icon="mingcute:list-check-line" class="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            data-testid="view-mode-card"
-            :title="t('stream.viewCard')"
-            :class="[
-              'p-1 rounded-md cursor-pointer transition-colors',
-              viewMode === 'card' ? 'bg-[var(--bg-canvas)] text-[var(--accent)] shadow-xs' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]',
-            ]"
-            @click="emit('update:viewMode', 'card')"
-          >
-            <Icon icon="mingcute:layout-4-line" class="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            data-testid="view-mode-gallery"
-            :title="t('stream.viewGallery')"
-            :class="[
-              'p-1 rounded-md cursor-pointer transition-colors',
-              viewMode === 'gallery' ? 'bg-[var(--bg-canvas)] text-[var(--accent)] shadow-xs' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]',
-            ]"
-            @click="emit('update:viewMode', 'gallery')"
-          >
-            <Icon icon="mingcute:grid-2-line" class="w-3.5 h-3.5" />
-          </button>
-        </div>
-
         <!-- Filters Popover -->
         <AppPopover align="right" width-class="w-60">
           <template #trigger>

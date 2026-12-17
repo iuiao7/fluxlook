@@ -1,7 +1,7 @@
 <script lang="ts">
 /**
- * Popover panel adjusting reader typography (font family, font size,
- * line height, column width, and title alignment).
+ * Popover panel adjusting reader typography (font family preset or custom input,
+ * font size, line height, column width, and title alignment).
  *
  * @component
  */
@@ -55,6 +55,12 @@ const { t } = useI18n()
             {{ font.label }}
           </button>
         </div>
+        <input
+          v-model="preferencesStore.typography.fontFamily"
+          type="text"
+          :placeholder="t('reader.customFontPlaceholder')"
+          class="w-full h-7 px-2 text-[11px] rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] focus:outline-none focus:border-[var(--accent)]"
+        />
       </div>
 
       <label class="block space-y-1">

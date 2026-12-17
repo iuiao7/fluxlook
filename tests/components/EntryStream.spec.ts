@@ -19,7 +19,7 @@ describe('EntryStream', () => {
     await entries.loadEntries(true)
   })
 
-  it('switches between list, card, and gallery view renderers', async () => {
+  it('renders Folo-style list items with right-side thumbnails only when entries contain images and no view-mode switcher', () => {
     const wrapper = mount(EntryStream, {
       global: {
         stubs: {
@@ -28,13 +28,11 @@ describe('EntryStream', () => {
       },
     })
 
+    expect(wrapper.find('[data-testid="view-mode-card"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="view-mode-gallery"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-testid="entry-list-item"]').length).toBeGreaterThan(0)
-
-    await wrapper.find('[data-testid="view-mode-card"]').trigger('click')
-    expect(wrapper.findAll('[data-testid="entry-card-item"]').length).toBeGreaterThan(0)
-
-    await wrapper.find('[data-testid="view-mode-gallery"]').trigger('click')
-    expect(wrapper.findAll('[data-testid="entry-gallery-item"]').length).toBeGreaterThan(0)
+    // Demo unread entries include items with images (1001, 1003) and text-only items (1002, 1005)
+    expect(wrapper.findAll('[data-testid="entry-thumbnail"]').length).toBe(2)
   })
 
   it('dispatches search query, selects clicked entry, and confirms mark-all-read', async () => {

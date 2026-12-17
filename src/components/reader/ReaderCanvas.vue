@@ -16,6 +16,7 @@ import { useToast } from '@/composables/useToast'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { MinifluxEntry } from '@/types'
 import { formatFullDateTime } from '@/utils/date'
+import { resolveFontFamilyCss } from '@/utils/fonts'
 import { sanitizeExternalUrl } from '@/utils/url'
 import AttachmentPlayer from './AttachmentPlayer.vue'
 import ImageLightbox from './ImageLightbox.vue'
@@ -42,12 +43,9 @@ const readingMinutes = computed(() =>
   props.entry.reading_time > 0 ? props.entry.reading_time : processed.value.readingTimeMinutes,
 )
 
-const fontFamilyVar = computed(() => {
-  const f = preferencesStore.typography.fontFamily
-  if (f === 'serif') return 'var(--font-serif)'
-  if (f === 'mono') return 'var(--font-mono)'
-  return 'var(--font-ui)'
-})
+const fontFamilyVar = computed(() =>
+  resolveFontFamilyCss(preferencesStore.typography.fontFamily, 'sans'),
+)
 
 const canvasStyle = computed(() => ({
   maxWidth: `${preferencesStore.typography.maxWidth}ch`,

@@ -1,10 +1,11 @@
 import { computed, watchEffect } from 'vue'
 import { tryOnScopeDispose, usePreferredDark } from '@vueuse/core'
 import { usePreferencesStore } from '@/stores/preferences'
+import { resolveFontFamilyCss } from '@/utils/fonts'
 
 /**
- * Synchronizes `preferencesStore.theme` (`light` | `dark` | `system`) with
- * `document.documentElement` (`data-theme` attribute and `.dark` class).
+ * Synchronizes `preferencesStore.theme`, global UI font family, and global root font size
+ * with `document.documentElement` (`data-theme`, `.dark`, `--font-ui`, and `fontSize`).
  */
 export function useTheme() {
   const preferencesStore = usePreferencesStore()
@@ -23,6 +24,11 @@ export function useTheme() {
     const isDark = resolvedTheme.value === 'dark'
     root.dataset.theme = resolvedTheme.value
     root.classList.toggle('dark', isDark)
+    root.style.setProperty(
+      '--font-ui',
+      resolveFontFamilyCss(preferencesStore.appearance.uiFontFamily, 'system'),
+    )
+    root.style.fontSize = `${preferencesStore.appearance.uiFontSize}px`
   })
 
   tryOnScopeDispose(stop)

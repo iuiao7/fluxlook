@@ -1,7 +1,8 @@
 <script lang="ts">
 /**
- * Tabbed preferences modal managing theme, language, reading behaviors,
- * customizable keyboard shortcuts with conflict detection, JSON backup import/export, and logout.
+ * Tabbed preferences modal managing global appearance (theme, language, UI font size & custom font),
+ * content typography (font, size, line height slider, content width slider, alignment),
+ * reading behaviors, customizable keyboard shortcuts, JSON backup import/export, and logout.
  *
  * @component
  */
@@ -19,7 +20,7 @@ import { useAuthStore } from '@/stores/auth'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { ShortcutAction } from '@/types'
 
-type SettingsTab = 'appearance' | 'reading' | 'shortcuts' | 'account'
+type SettingsTab = 'appearance' | 'typography' | 'reading' | 'shortcuts' | 'account'
 
 defineProps<{
   open: boolean
@@ -106,6 +107,7 @@ async function handleLogout(): Promise<void> {
       <div class="flex flex-wrap gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
         <button
           type="button"
+          data-testid="settings-tab-appearance"
           :class="[
             'px-3 py-1.5 rounded-lg font-medium cursor-pointer',
             activeTab === 'appearance' ? 'bg-[var(--bg-canvas)] text-[var(--accent)] shadow-xs' : 'text-[var(--text-secondary)]',
@@ -113,6 +115,17 @@ async function handleLogout(): Promise<void> {
           @click="activeTab = 'appearance'"
         >
           {{ t('modal.settings.tabAppearance') }}
+        </button>
+        <button
+          type="button"
+          data-testid="settings-tab-typography"
+          :class="[
+            'px-3 py-1.5 rounded-lg font-medium cursor-pointer',
+            activeTab === 'typography' ? 'bg-[var(--bg-canvas)] text-[var(--accent)] shadow-xs' : 'text-[var(--text-secondary)]',
+          ]"
+          @click="activeTab = 'typography'"
+        >
+          {{ t('modal.settings.tabTypography') }}
         </button>
         <button
           type="button"
@@ -201,6 +214,170 @@ async function handleLogout(): Promise<void> {
               @click="setLocale('en-US')"
             >
               English
+            </button>
+          </div>
+        </div>
+
+        <label class="block space-y-1.5 pt-2 border-t border-[var(--border-hairline)]">
+          <div class="flex items-center justify-between">
+            <span class="font-medium">{{ t('modal.settings.uiFontSize') }}</span>
+            <span class="tabular-nums text-[var(--text-secondary)]">{{ preferencesStore.appearance.uiFontSize }}px</span>
+          </div>
+          <input
+            v-model.number="preferencesStore.appearance.uiFontSize"
+            data-testid="ui-font-size-slider"
+            type="range"
+            min="12"
+            max="18"
+            step="1"
+            class="w-full accent-[var(--accent)]"
+          />
+        </label>
+
+        <div class="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
+          <span class="block font-medium">{{ t('modal.settings.uiFontFamily') }}</span>
+          <div class="grid grid-cols-4 gap-1">
+            <button
+              v-for="preset in (
+                [
+                  { id: 'system', label: t('reader.fontSystem') },
+                  { id: 'sans', label: t('reader.fontSans') },
+                  { id: 'serif', label: t('reader.fontSerif') },
+                  { id: 'mono', label: t('reader.fontMono') },
+                ] as const
+              )"
+              :key="preset.id"
+              type="button"
+              :class="[
+                'py-1.5 px-2 rounded-lg border text-center cursor-pointer',
+                preferencesStore.appearance.uiFontFamily === preset.id
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
+                  : 'border-[var(--border-hairline)] text-[var(--text-secondary)]',
+              ]"
+              @click="preferencesStore.appearance.uiFontFamily = preset.id"
+            >
+              {{ preset.label }}
+            </button>
+          </div>
+          <input
+            v-model="preferencesStore.appearance.uiFontFamily"
+            data-testid="ui-font-family-input"
+            type="text"
+            :placeholder="t('reader.customFontPlaceholder')"
+            class="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+      </div>
+
+      <!-- Content Typography Tab -->
+      <div v-else-if="activeTab === 'typography'" class="space-y-4">
+        <div class="space-y-2">
+          <span class="block font-medium">{{ t('modal.settings.contentFontFamily') }}</span>
+          <div class="grid grid-cols-3 gap-1">
+            <button
+              v-for="preset in (
+                [
+                  { id: 'sans', label: t('reader.fontSans') },
+                  { id: 'serif', label: t('reader.fontSerif') },
+                  { id: 'mono', label: t('reader.fontMono') },
+                ] as const
+              )"
+              :key="preset.id"
+              type="button"
+              :class="[
+                'py-1.5 px-2 rounded-lg border text-center cursor-pointer',
+                preferencesStore.typography.fontFamily === preset.id
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
+                  : 'border-[var(--border-hairline)] text-[var(--text-secondary)]',
+              ]"
+              @click="preferencesStore.typography.fontFamily = preset.id"
+            >
+              {{ preset.label }}
+            </button>
+          </div>
+          <input
+            v-model="preferencesStore.typography.fontFamily"
+            data-testid="content-font-family-input"
+            type="text"
+            :placeholder="t('reader.customFontPlaceholder')"
+            class="w-full h-8 px-2.5 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-strong)] focus:outline-none focus:border-[var(--accent)]"
+          />
+        </div>
+
+        <label class="block space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-medium">{{ t('reader.fontSize') }}</span>
+            <span class="tabular-nums text-[var(--text-secondary)]">{{ preferencesStore.typography.fontSize }}px</span>
+          </div>
+          <input
+            v-model.number="preferencesStore.typography.fontSize"
+            data-testid="content-font-size-slider"
+            type="range"
+            min="14"
+            max="22"
+            step="1"
+            class="w-full accent-[var(--accent)]"
+          />
+        </label>
+
+        <label class="block space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-medium">{{ t('reader.lineHeight') }}</span>
+            <span class="tabular-nums text-[var(--text-secondary)]">{{ preferencesStore.typography.lineHeight.toFixed(2) }}</span>
+          </div>
+          <input
+            v-model.number="preferencesStore.typography.lineHeight"
+            data-testid="content-line-height-slider"
+            type="range"
+            min="1.5"
+            max="2"
+            step="0.05"
+            class="w-full accent-[var(--accent)]"
+          />
+        </label>
+
+        <label class="block space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-medium">{{ t('reader.maxWidth') }}</span>
+            <span class="tabular-nums text-[var(--text-secondary)]">{{ preferencesStore.typography.maxWidth }}ch</span>
+          </div>
+          <input
+            v-model.number="preferencesStore.typography.maxWidth"
+            data-testid="content-max-width-slider"
+            type="range"
+            min="56"
+            max="80"
+            step="2"
+            class="w-full accent-[var(--accent)]"
+          />
+        </label>
+
+        <div class="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)]">
+          <span class="font-medium">{{ t('reader.titleAlign') }}</span>
+          <div class="inline-flex rounded-lg border border-[var(--border-hairline)] overflow-hidden">
+            <button
+              type="button"
+              :class="[
+                'px-3 py-1.5 cursor-pointer',
+                preferencesStore.typography.titleAlign === 'left'
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
+                  : 'text-[var(--text-secondary)]',
+              ]"
+              @click="preferencesStore.typography.titleAlign = 'left'"
+            >
+              {{ t('reader.alignLeft') }}
+            </button>
+            <button
+              type="button"
+              :class="[
+                'px-3 py-1.5 cursor-pointer',
+                preferencesStore.typography.titleAlign === 'center'
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent)] font-medium'
+                  : 'text-[var(--text-secondary)]',
+              ]"
+              @click="preferencesStore.typography.titleAlign = 'center'"
+            >
+              {{ t('reader.alignCenter') }}
             </button>
           </div>
         </div>

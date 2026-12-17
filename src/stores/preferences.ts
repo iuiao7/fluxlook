@@ -1,14 +1,13 @@
 import { reactive, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import type {
+  AppearancePreferences,
   ReaderPreferences,
   ReadingPreferences,
-  ScopeTarget,
   ShortcutAction,
   ShortcutMap,
   ThemePreference,
   TypographyPreferences,
-  ViewMode,
 } from '@/types'
 import { readStorage, writeStorage } from '@/utils/storage'
 
@@ -31,8 +30,10 @@ export const DEFAULT_SHORTCUTS: ShortcutMap = {
 function createDefaultPreferences(): ReaderPreferences {
   return {
     theme: 'system',
-    defaultViewMode: 'list',
-    viewModeByScope: {},
+    appearance: {
+      uiFontSize: 14,
+      uiFontFamily: 'system',
+    },
     sidebarCollapsed: false,
     sidebarWidth: 256,
     streamWidth: 360,
@@ -54,16 +55,9 @@ function createDefaultPreferences(): ReaderPreferences {
   }
 }
 
-/** Computes a deterministic key representing a `ScopeTarget` for per-scope view mode persistence. */
-export function scopeKey(scope: ScopeTarget): string {
-  if (scope.type === 'category') return `category:${scope.categoryId}`
-  if (scope.type === 'feed') return `feed:${scope.feedId}`
-  return scope.type
-}
-
 /**
- * Pinia store persisting UI theme, pane dimensions, view modes, typography,
- * reading behaviors, and customizable keyboard shortcuts.
+ * Pinia store persisting UI theme, global font appearance, pane dimensions,
+ * content typography, reading behaviors, and customizable keyboard shortcuts.
  */
 export const usePreferencesStore = defineStore('preferences', () => {
   const defaults = createDefaultPreferences()
@@ -73,9 +67,9 @@ export const usePreferencesStore = defineStore('preferences', () => {
       : {}
 
   const theme = ref<ThemePreference>(persisted.theme ?? defaults.theme)
-  const defaultViewMode = ref<ViewMode>(persisted.defaultViewMode ?? defaults.defaultViewMode)
-  const viewModeByScope = reactive<Record<string, ViewMode>>({
-    ...(persisted.viewModeByScope ?? {}),
+  const appearance = reactive<AppearancePreferences>({
+    ...defaults.appearance,
+    ...(persisted.appearance ?? {}),
   })
   const sidebarCollapsed = ref<boolean>(persisted.sidebarCollapsed ?? defaults.sidebarCollapsed)
   const sidebarWidth = ref<number>(persisted.sidebarWidth ?? defaults.sidebarWidth)
@@ -97,8 +91,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
   function snapshot(): ReaderPreferences {
     return {
       theme: theme.value,
-      defaultViewMode: defaultViewMode.value,
-      viewModeByScope: { ...viewModeByScope },
+      appearance: { ...appearance },
       sidebarCollapsed: sidebarCollapsed.value,
       sidebarWidth: sidebarWidth.value,
       streamWidth: streamWidth.value,
@@ -117,22 +110,6 @@ export const usePreferencesStore = defineStore('preferences', () => {
     },
     { deep: true },
   )
-
-  /**
-   * Returns the saved view mode for a given scope or falls back to `defaultViewMode`.
-   */
-  function getViewModeForScope(scope: ScopeTarget): ViewMode {
-    const key = scopeKey(scope)
-    return viewModeByScope[key] ?? defaultViewMode.value
-  }
-
-  /**
-   * Updates and persists the view mode (`list` | `card` | `gallery`) for a specific scope.
-   */
-  function setViewModeForScope(scope: ScopeTarget | string, mode: ViewMode): void {
-    const key = typeof scope === 'string' ? scope : scopeKey(scope)
-    viewModeByScope[key] = mode
-  }
 
   /**
    * Rebinds a single keyboard shortcut action if the target key is non-empty.
@@ -167,23 +144,20 @@ export const usePreferencesStore = defineStore('preferences', () => {
   function importSettingsJson(raw: string): boolean {
     try {
       const parsed = JSON.parse(raw) as Partial<ReaderPreferences>
-      if (!parsed || typeof parsed !== 'object') return false
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false
 
       if (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system') {
         theme.value = parsed.theme
       }
-      if (
-        parsed.defaultViewMode === 'list' ||
-        parsed.defaultViewMode === 'card' ||
-        parsed.defaultViewMode === 'gallery'
-      ) {
-        defaultViewMode.value = parsed.defaultViewMode
-      }
-      if (parsed.viewModeByScope && typeof parsed.viewModeByScope === 'object') {
-        for (const [k, v] of Object.entries(parsed.viewModeByScope)) {
-          if (v === 'list' || v === 'card' || v === 'gallery') {
-            viewModeByScope[k] = v
-          }
+      if (parsed.appearance && typeof parsed.appearance === 'object') {
+        if (
+          typeof parsed.appearance.uiFontSize === 'number' &&
+          Number.isFinite(parsed.appearance.uiFontSize)
+        ) {
+          appearance.uiFontSize = Math.min(18, Math.max(12, parsed.appearance.uiFontSize))
+        }
+        if (typeof parsed.appearance.uiFontFamily === 'string') {
+          appearance.uiFontFamily = parsed.appearance.uiFontFamily
         }
       }
       if (typeof parsed.sidebarCollapsed === 'boolean') {
@@ -212,16 +186,13 @@ export const usePreferencesStore = defineStore('preferences', () => {
 
   return {
     theme,
-    defaultViewMode,
-    viewModeByScope,
+    appearance,
     sidebarCollapsed,
     sidebarWidth,
     streamWidth,
     typography,
     reading,
     shortcuts,
-    getViewModeForScope,
-    setViewModeForScope,
     setShortcut,
     resetShortcuts,
     exportSettingsJson,

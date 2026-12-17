@@ -36,9 +36,6 @@ export type ScopeTarget =
   | { type: 'category'; categoryId: number }
   | { type: 'feed'; feedId: number }
 
-/** Entry stream display layout modes. */
-export type ViewMode = 'list' | 'card' | 'gallery'
-
 /** Client-side article deduplication strategy. */
 export type DeduplicateMode = 'none' | 'hash' | 'title' | 'url'
 
@@ -51,8 +48,8 @@ export type StreamStatusFilter = 'all' | 'unread' | 'read'
 /** UI theme preference. */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** Reader canvas font family options. */
-export type ReaderFontFamily = 'sans' | 'serif' | 'mono'
+/** Reader canvas font family preset or custom CSS font-family name. */
+export type ReaderFontFamily = 'sans' | 'serif' | 'mono' | (string & {})
 
 /** Reader article title alignment options. */
 export type TitleAlignment = 'left' | 'center'
@@ -61,9 +58,20 @@ export type TitleAlignment = 'left' | 'center'
 export type AppLocale = 'zh-CN' | 'en-US'
 
 /**
+ * Global application appearance preferences.
+ */
+export interface AppearancePreferences {
+  /** Global UI root font size in pixels (12..18). */
+  uiFontSize: number
+  /** Global UI font preset (`system` | `sans` | `serif` | `mono`) or custom font-family string. */
+  uiFontFamily: string
+}
+
+/**
  * Typography settings applied to the EntryReader canvas.
  */
 export interface TypographyPreferences {
+  /** Preset (`sans` | `serif` | `mono`) or custom CSS font-family string. */
   fontFamily: ReaderFontFamily
   /** Font size in pixels (14..22). */
   fontSize: number
@@ -106,8 +114,7 @@ export type ShortcutMap = Record<ShortcutAction, string>
  */
 export interface ReaderPreferences {
   theme: ThemePreference
-  defaultViewMode: ViewMode
-  viewModeByScope: Record<string, ViewMode>
+  appearance: AppearancePreferences
   sidebarCollapsed: boolean
   sidebarWidth: number
   streamWidth: number
