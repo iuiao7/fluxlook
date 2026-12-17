@@ -10,7 +10,7 @@ export default {}
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { XIcon } from '@lucide/vue'
@@ -18,6 +18,7 @@ import AppButton from '@/components/common/AppButton.vue'
 import AppFontPicker from '@/components/common/AppFontPicker.vue'
 import AppSelect from '@/components/common/AppSelect.vue'
 import AppSlider from '@/components/common/AppSlider.vue'
+import AppTooltip from '@/components/common/AppTooltip.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
@@ -34,6 +35,7 @@ import { useAuthStore } from '@/stores/auth'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { DeduplicateMode, ShortcutAction } from '@/types'
 import { GITHUB_REPO_URL } from '@/utils/appMeta'
+import { isLightHexColor, normalizeHexColor } from '@/utils/color'
 
 type SettingsTab = 'appearance' | 'typography' | 'reading' | 'shortcuts' | 'account'
 
@@ -64,6 +66,18 @@ const accentPalette = [
   '#f59e0b',
   '#64748b',
 ] as const
+
+const normalizedAccent = computed(
+  () => normalizeHexColor(preferencesStore.appearance.accentColor) ?? '#ff5c00',
+)
+const isCustomAccent = computed(
+  () => !accentPalette.includes(normalizedAccent.value as (typeof accentPalette)[number]),
+)
+const customAccentInput = ref(normalizedAccent.value)
+
+watch(normalizedAccent, (nextHex) => {
+  customAccentInput.value = nextHex
+})
 
 const navItems = computed<Array<{ id: SettingsTab; labelKey: I18nKey; icon: string }>>(() => [
   { id: 'appearance', labelKey: 'modal.settings.tabAppearance', icon: 'mingcute:palette-line' },
@@ -149,6 +163,32 @@ async function handleLogout(): Promise<void> {
   authStore.logout()
   emit('close')
   await router.push('/login')
+}
+
+function handleColorPickerInput(event: Event): void {
+  const nextHex = normalizeHexColor((event.target as HTMLInputElement).value)
+  if (nextHex) {
+    preferencesStore.appearance.accentColor = nextHex
+  }
+}
+
+function handleAccentHexInput(rawValue: string | number): void {
+  const text = String(rawValue)
+  customAccentInput.value = text
+  const fullHex = normalizeHexColor(text, false)
+  if (fullHex) {
+    preferencesStore.appearance.accentColor = fullHex
+  }
+}
+
+function commitAccentHexInput(): void {
+  const nextHex = normalizeHexColor(customAccentInput.value, true)
+  if (nextHex) {
+    preferencesStore.appearance.accentColor = nextHex
+    customAccentInput.value = nextHex
+  } else {
+    customAccentInput.value = normalizedAccent.value
+  }
 }
 </script>
 
@@ -267,18 +307,74 @@ async function handleLogout(): Promise<void> {
                     :style="{ backgroundColor: hex }"
                     :class="[
                       'w-6 h-6 rounded-full flex items-center justify-center transition-transform cursor-pointer hover:scale-105',
-                      preferencesStore.appearance.accentColor === hex
+                      normalizedAccent === hex
                         ? 'ring-2 ring-offset-2 ring-offset-background ring-foreground/40 scale-105'
                         : '',
                     ]"
                     @click="preferencesStore.appearance.accentColor = hex"
                   >
                     <Icon
-                      v-if="preferencesStore.appearance.accentColor === hex"
+                      v-if="normalizedAccent === hex"
                       icon="mingcute:check-line"
                       class="w-3.5 h-3.5 text-white"
                     />
                   </button>
+
+                  <!-- Custom Color Picker Swatch -->
+                  <AppTooltip :content="t('modal.settings.accentColorCustom')">
+                    <label
+                      :aria-label="t('modal.settings.accentColorCustom')"
+                      :style="
+                        isCustomAccent
+                          ? { backgroundColor: normalizedAccent }
+                          : {
+                              background:
+                                'conic-gradient(from 90deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444)',
+                            }
+                      "
+                      :class="[
+                        'relative w-6 h-6 rounded-full flex items-center justify-center transition-transform cursor-pointer hover:scale-105 overflow-hidden border border-border/70',
+                        isCustomAccent
+                          ? 'ring-2 ring-offset-2 ring-offset-background ring-foreground/40 scale-105'
+                          : '',
+                      ]"
+                    >
+                      <Icon
+                        v-if="isCustomAccent"
+                        icon="mingcute:check-line"
+                        :class="[
+                          'w-3.5 h-3.5 pointer-events-none',
+                          isLightHexColor(normalizedAccent) ? 'text-zinc-900' : 'text-white',
+                        ]"
+                      />
+                      <span
+                        v-else
+                        class="w-2.5 h-2.5 rounded-full bg-background/90 pointer-events-none shadow-2xs"
+                      />
+                      <input
+                        data-testid="accent-color-picker"
+                        type="color"
+                        :value="normalizedAccent"
+                        :aria-label="t('modal.settings.accentColorCustom')"
+                        class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        @input="handleColorPickerInput"
+                      />
+                    </label>
+                  </AppTooltip>
+
+                  <!-- Manual Hex Input -->
+                  <input
+                    data-testid="accent-color-input"
+                    type="text"
+                    maxlength="7"
+                    placeholder="#ff5c00"
+                    :aria-label="t('modal.settings.accentColorCustom')"
+                    :value="customAccentInput"
+                    class="w-24 h-7 px-2 font-mono text-xs uppercase rounded-md bg-background border border-input focus:outline-none focus:border-ring"
+                    @input="handleAccentHexInput(($event.target as HTMLInputElement).value)"
+                    @blur="commitAccentHexInput"
+                    @keydown.enter="commitAccentHexInput"
+                  />
                 </div>
               </div>
 

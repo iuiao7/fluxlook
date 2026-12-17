@@ -302,4 +302,46 @@ describe('Management Modals', () => {
     expect(trigger.attributes('data-state')).not.toBe('instant-open')
     wrapper.unmount()
   })
+
+  it('SettingsModal supports custom accent color picker and manual hex input', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<div />' } },
+        { path: '/login', name: 'login', component: { template: '<div />' } },
+      ],
+    })
+    const prefs = usePreferencesStore()
+
+    const wrapper = mount(SettingsModal, {
+      props: { open: true },
+      global: {
+        plugins: [router],
+        stubs: { Teleport: true },
+      },
+    })
+
+    const picker = wrapper.find('[data-testid="accent-color-picker"]')
+    await picker.setValue('#14b8a6')
+    expect(prefs.appearance.accentColor).toBe('#14b8a6')
+
+    const hexInput = wrapper.find('[data-testid="accent-color-input"]')
+    expect((hexInput.element as HTMLInputElement).value).toBe('#14b8a6')
+
+    // Valid 6-digit hex updates live on input
+    await hexInput.setValue('2563EB')
+    expect(prefs.appearance.accentColor).toBe('#2563eb')
+
+    // 3-digit shorthand commits on blur and expands to 6-digit hex
+    await hexInput.setValue('#f60')
+    await hexInput.trigger('blur')
+    expect(prefs.appearance.accentColor).toBe('#ff6600')
+    expect((hexInput.element as HTMLInputElement).value).toBe('#ff6600')
+
+    // Invalid value reverts cleanly on blur
+    await hexInput.setValue('zzzzzz')
+    await hexInput.trigger('blur')
+    expect(prefs.appearance.accentColor).toBe('#ff6600')
+    expect((hexInput.element as HTMLInputElement).value).toBe('#ff6600')
+  })
 })

@@ -10,6 +10,7 @@ import type {
   TypographyPreferences,
 } from '@/types'
 import { sanitizeCategoryOrder } from '@/utils/categoryOrder'
+import { normalizeHexColor } from '@/utils/color'
 import { readStorage, writeStorage } from '@/utils/storage'
 
 const PREFERENCES_STORAGE_KEY = 'fluxlook:preferences'
@@ -74,6 +75,10 @@ export const usePreferencesStore = defineStore('preferences', () => {
   const appearance = reactive<AppearancePreferences>({
     ...defaults.appearance,
     ...(persisted.appearance ?? {}),
+    accentColor:
+      typeof persisted.appearance?.accentColor === 'string'
+        ? (normalizeHexColor(persisted.appearance.accentColor) ?? defaults.appearance.accentColor)
+        : defaults.appearance.accentColor,
   })
   const sidebarCollapsed = ref<boolean>(persisted.sidebarCollapsed ?? defaults.sidebarCollapsed)
   const sidebarWidth = ref<number>(persisted.sidebarWidth ?? defaults.sidebarWidth)
@@ -191,11 +196,11 @@ export const usePreferencesStore = defineStore('preferences', () => {
         if (typeof parsed.appearance.uiFontFamily === 'string') {
           appearance.uiFontFamily = parsed.appearance.uiFontFamily
         }
-        if (
-          typeof parsed.appearance.accentColor === 'string' &&
-          /^#[0-9a-fA-F]{6}$/.test(parsed.appearance.accentColor.trim())
-        ) {
-          appearance.accentColor = parsed.appearance.accentColor.trim()
+        if (typeof parsed.appearance.accentColor === 'string') {
+          const normalizedAccent = normalizeHexColor(parsed.appearance.accentColor)
+          if (normalizedAccent) {
+            appearance.accentColor = normalizedAccent
+          }
         }
       }
       if (typeof parsed.sidebarCollapsed === 'boolean') {
