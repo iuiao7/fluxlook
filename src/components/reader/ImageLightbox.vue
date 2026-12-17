@@ -124,6 +124,7 @@ onKeyStroke('ArrowRight', () => {
         <img
           :src="currentImage.src"
           :alt="currentImage.alt"
+          referrerpolicy="no-referrer"
           class="max-h-full max-w-full object-contain transition-transform duration-150 select-none rounded-lg"
           :style="{ transform: `scale(${scale})` }"
         />

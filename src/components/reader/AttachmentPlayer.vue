@@ -58,6 +58,7 @@ const safeEnclosures = computed(() =>
         v-else-if="item.mime_type.startsWith('image/')"
         :src="safeUrl"
         alt="Attachment"
+        referrerpolicy="no-referrer"
         class="max-h-96 rounded-lg mx-auto"
       />
       <a

@@ -53,6 +53,7 @@ onMounted(() => {
       v-if="iconDataUri"
       :src="iconDataUri"
       :alt="feed.title"
+      referrerpolicy="no-referrer"
       class="w-4 h-4 rounded-xs object-contain shrink-0"
     />
     <Icon

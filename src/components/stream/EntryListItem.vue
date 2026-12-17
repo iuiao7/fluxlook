@@ -60,6 +60,7 @@ const coverUrl = computed(() => extractEntryCoverImage(props.entry))
         v-if="feedIcon"
         :src="feedIcon"
         :alt="feedTitle"
+        referrerpolicy="no-referrer"
         class="w-4 h-4 rounded-xs object-contain shrink-0 mt-0.5"
       />
       <Icon
@@ -106,6 +107,7 @@ const coverUrl = computed(() => extractEntryCoverImage(props.entry))
           :alt="entry.title"
           class="w-full h-full object-cover"
           loading="lazy"
+          referrerpolicy="no-referrer"
         />
       </div>
     </div>

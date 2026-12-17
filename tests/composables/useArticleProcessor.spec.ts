@@ -33,6 +33,7 @@ describe('processArticleHtml', () => {
 
     expect(result.sanitizedHtml).toContain('flux-code-block')
     expect(result.sanitizedHtml).toContain('hljs')
+    expect(result.sanitizedHtml).toContain('referrerpolicy="no-referrer"')
     expect(result.images).toEqual([
       { src: 'https://blog.example.com/assets/hero.png', alt: 'Hero diagram' },
     ])

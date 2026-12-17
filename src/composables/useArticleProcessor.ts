@@ -123,7 +123,7 @@ export function processArticleHtml(rawHtml: string, baseUrl?: string): Processed
   const cleanHtml = purifier.sanitize(rawHtml, {
     FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button'],
     FORBID_ATTR: ['style', 'onerror', 'onload', 'onclick', 'onmouseover', 'onfocus'],
-    ADD_ATTR: ['target', 'rel', 'data-zoomable', 'data-code-index'],
+    ADD_ATTR: ['target', 'rel', 'referrerpolicy', 'data-zoomable', 'data-code-index'],
   })
 
   if (typeof DOMParser === 'undefined') {
@@ -188,6 +188,7 @@ export function processArticleHtml(rawHtml: string, baseUrl?: string): Processed
     const alt = img.getAttribute('alt') ?? ''
     img.setAttribute('src', resolvedSrc)
     img.setAttribute('loading', 'lazy')
+    img.setAttribute('referrerpolicy', 'no-referrer')
     img.setAttribute('data-zoomable', 'true')
     images.push({ src: resolvedSrc, alt })
   }
