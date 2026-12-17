@@ -19,7 +19,7 @@ import AppFontPicker from '@/components/common/AppFontPicker.vue'
 import AppSelect from '@/components/common/AppSelect.vue'
 import AppSlider from '@/components/common/AppSlider.vue'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Dialog,
   DialogClose,
@@ -33,6 +33,7 @@ import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { DeduplicateMode, ShortcutAction } from '@/types'
+import { GITHUB_REPO_URL } from '@/utils/appMeta'
 
 type SettingsTab = 'appearance' | 'typography' | 'reading' | 'shortcuts' | 'account'
 
@@ -590,6 +591,36 @@ async function handleLogout(): Promise<void> {
                 <p class="text-xs text-muted-foreground">
                   {{ authStore.credentials?.serverUrl }} · Miniflux {{ authStore.serverVersion || 'v1' }}
                 </p>
+              </div>
+
+              <div class="p-4 rounded-xl bg-muted/45 border border-border flex items-center justify-between gap-3">
+                <div class="min-w-0 space-y-0.5">
+                  <p class="text-sm font-medium text-foreground flex items-center gap-1.5">
+                    <Icon icon="mingcute:github-line" class="w-4 h-4 shrink-0" />
+                    <span>{{ t('app.openSourceTitle') }}</span>
+                  </p>
+                  <a
+                    :href="GITHUB_REPO_URL"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="settings-github-link"
+                    class="block text-xs text-primary hover:underline truncate"
+                  >
+                    {{ GITHUB_REPO_URL }}
+                  </a>
+                </div>
+                <a
+                  :href="GITHUB_REPO_URL"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  :class="[
+                    buttonVariants({ variant: 'outline', size: 'xs' }),
+                    'shrink-0 gap-1',
+                  ]"
+                >
+                  <span>GitHub</span>
+                  <Icon icon="mingcute:external-link-line" class="w-3.5 h-3.5" />
+                </a>
               </div>
 
               <div class="flex flex-wrap items-center gap-2.5">

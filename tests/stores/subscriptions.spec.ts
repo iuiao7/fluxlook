@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuthStore } from '@/stores/auth'
+import { usePreferencesStore } from '@/stores/preferences'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
 
 describe('useSubscriptionsStore', () => {
@@ -48,5 +49,25 @@ describe('useSubscriptionsStore', () => {
     await subs.markScopeAsRead({ type: 'history' })
 
     expect(markAllSpy).not.toHaveBeenCalled()
+  })
+
+  it('orders categories locally, appends newly created ones, and prunes deleted IDs', async () => {
+    const subs = useSubscriptionsStore()
+    const prefs = usePreferencesStore()
+    await subs.fetchAll()
+
+    prefs.setCategoryOrder([3, 1])
+    expect(subs.orderedCategories.map((c) => c.id)).toEqual([3, 1, 2])
+
+    const created = await subs.createCategory('News')
+    expect(created).not.toBeNull()
+    expect(subs.orderedCategories.map((c) => c.id)).toEqual([3, 1, 2, created!.id])
+
+    prefs.setCategoryOrder([3, created!.id, 1])
+    expect(subs.orderedCategories.map((c) => c.id)).toEqual([3, created!.id, 1, 2])
+
+    await subs.deleteCategory(created!.id)
+    expect(prefs.categoryOrder).toEqual([3, 1])
+    expect(subs.orderedCategories.map((c) => c.id)).toEqual([3, 1, 2])
   })
 })

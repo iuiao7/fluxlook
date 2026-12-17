@@ -47,6 +47,12 @@ describe('routeSync', () => {
       meta: { scopeType: 'category' },
     })
     expect(parseScopeFromRoute(catRoute)).toEqual({ type: 'category', categoryId: 2 })
+
+    const fallbackRoute = mockRoute({
+      path: '/',
+      meta: {},
+    })
+    expect(parseScopeFromRoute(fallbackRoute)).toEqual({ type: 'all' })
   })
 
   it('serializes scope, entryId, and non-default filters cleanly', () => {

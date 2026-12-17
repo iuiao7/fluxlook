@@ -16,7 +16,7 @@ function defaultStatusForScope(scope: ScopeTarget): StreamStatusFilter {
 
 /**
  * Parses the active `ScopeTarget` from the current Vue Router location.
- * Defaults to `{ type: 'unread' }` when no specific scope route matches.
+ * Defaults to `{ type: 'all' }` when no specific scope route matches.
  */
 export function parseScopeFromRoute(route: RouteLocationNormalizedLoaded): ScopeTarget {
   const scopeMeta = route.meta.scopeType as string | undefined
@@ -35,7 +35,7 @@ export function parseScopeFromRoute(route: RouteLocationNormalizedLoaded): Scope
       return { type: 'feed', feedId: id }
     }
   }
-  return { type: 'unread' }
+  return { type: 'all' }
 }
 
 /**
@@ -93,8 +93,8 @@ export function buildRouteLocationFromState(
   entryId: number | null,
   filters: StreamFilters,
 ): { path: string; query: LocationQueryRaw } {
-  let path = '/unread'
-  if (scope.type === 'all') path = '/all'
+  let path = '/all'
+  if (scope.type === 'unread') path = '/unread'
   else if (scope.type === 'starred') path = '/starred'
   else if (scope.type === 'history') path = '/history'
   else if (scope.type === 'category') path = `/category/${scope.categoryId}`

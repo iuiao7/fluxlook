@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useI18n } from '@/composables/useI18n'
 import { useToast } from '@/composables/useToast'
+import { usePreferencesStore } from '@/stores/preferences'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
 
 defineProps<{
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 }>()
 
 const subscriptionsStore = useSubscriptionsStore()
+const preferencesStore = usePreferencesStore()
 const { t } = useI18n()
 const { showToast } = useToast()
 
@@ -81,7 +83,7 @@ async function handleDelete(id: number): Promise<void> {
 
       <ul class="divide-y divide-border">
         <li
-          v-for="cat in subscriptionsStore.categories"
+          v-for="cat in subscriptionsStore.orderedCategories"
           :key="cat.id"
           class="py-2.5 flex items-center justify-between gap-2"
         >
@@ -128,6 +130,19 @@ async function handleDelete(id: number): Promise<void> {
           </template>
         </li>
       </ul>
+
+      <div class="flex items-center justify-between gap-2 rounded-lg bg-muted/40 border border-border/60 px-3 py-2 text-xs text-muted-foreground">
+        <span class="leading-relaxed">{{ t('modal.category.orderNotice') }}</span>
+        <AppButton
+          v-if="preferencesStore.categoryOrder.length > 0"
+          size="sm"
+          variant="ghost"
+          class="shrink-0"
+          @click="preferencesStore.resetCategoryOrder()"
+        >
+          {{ t('sidebar.resetCategoryOrder') }}
+        </AppButton>
+      </div>
     </div>
   </AppModal>
 </template>

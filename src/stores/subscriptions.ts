@@ -8,8 +8,10 @@ import type {
   ScopeTarget,
   UpdateFeedPayload,
 } from '@/types'
+import { sortCategoriesByOrder } from '@/utils/categoryOrder'
 import { replaceFeedHost } from '@/utils/rssUrl'
 import { useAuthStore } from './auth'
+import { usePreferencesStore } from './preferences'
 
 /**
  * Pinia store managing categories, subscribed feeds, unread/read counters,
@@ -17,6 +19,7 @@ import { useAuthStore } from './auth'
  */
 export const useSubscriptionsStore = defineStore('subscriptions', () => {
   const authStore = useAuthStore()
+  const preferencesStore = usePreferencesStore()
 
   const categories = ref<MinifluxCategory[]>([])
   const feeds = ref<MinifluxFeed[]>([])
@@ -48,6 +51,11 @@ export const useSubscriptionsStore = defineStore('subscriptions', () => {
   /** Lookup map of category ID -> `MinifluxCategory`. */
   const categoryById = computed<Map<number, MinifluxCategory>>(
     () => new Map(categories.value.map((cat) => [cat.id, cat])),
+  )
+
+  /** Categories sorted according to the user's locally persisted custom order. */
+  const orderedCategories = computed<MinifluxCategory[]>(() =>
+    sortCategoriesByOrder(categories.value, preferencesStore.categoryOrder),
   )
 
   /**
@@ -198,6 +206,7 @@ export const useSubscriptionsStore = defineStore('subscriptions', () => {
     if (!api) return
     await api.deleteCategory(categoryId)
     categories.value = categories.value.filter((c) => c.id !== categoryId)
+    preferencesStore.removeCategoryFromOrder(categoryId)
   }
 
   async function createFeed(payload: CreateFeedPayload): Promise<number | null> {
@@ -271,6 +280,7 @@ export const useSubscriptionsStore = defineStore('subscriptions', () => {
 
   return {
     categories,
+    orderedCategories,
     feeds,
     counters,
     icons,

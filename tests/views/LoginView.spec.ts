@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { GITHUB_REPO_SLUG, GITHUB_REPO_URL } from '@/utils/appMeta'
 import LoginView from '@/views/LoginView.vue'
 
 function makeTestRouter() {
@@ -36,6 +37,10 @@ describe('LoginView', () => {
       },
     })
 
+    const githubLink = wrapper.find('[data-testid="login-github-link"]')
+    expect(githubLink.attributes('href')).toBe(GITHUB_REPO_URL)
+    expect(githubLink.text()).toContain(GITHUB_REPO_SLUG)
+
     await wrapper.find('[data-testid="server-url-input"]').setValue('https://rss.example.com')
     await wrapper.find('[data-testid="token-input"]').setValue('api-key-123')
     await wrapper.find('[data-testid="login-form"]').trigger('submit.prevent')
@@ -67,6 +72,10 @@ describe('LoginView', () => {
         plugins: [router],
       },
     })
+
+    const githubLink = wrapper.find('[data-testid="login-github-link"]')
+    expect(githubLink.attributes('href')).toBe(GITHUB_REPO_URL)
+    expect(githubLink.text()).toContain(GITHUB_REPO_SLUG)
 
     await wrapper.find('[data-testid="server-url-input"]').setValue('https://rss.example.com')
     await wrapper.find('[data-testid="token-input"]').setValue('bad-key')

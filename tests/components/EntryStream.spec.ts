@@ -118,18 +118,24 @@ describe('EntryStream', () => {
     })
 
     const toggleBtn = wrapper.find('[data-testid="toggle-unread-btn"]')
-    expect(toggleBtn.attributes('aria-pressed')).toBe('true')
-
-    // From unread scope -> switches to all scope
-    await toggleBtn.trigger('click')
     expect(entries.activeScope).toEqual({ type: 'all' })
-    expect(entries.filters.status).toBe('all')
     expect(toggleBtn.attributes('aria-pressed')).toBe('false')
 
-    // Clicking again in all scope switches status filter to unread
+    // Clicking in all scope switches status filter to unread
     await toggleBtn.trigger('click')
     expect(entries.filters.status).toBe('unread')
     expect(toggleBtn.attributes('aria-pressed')).toBe('true')
-    expect(loadSpy).toHaveBeenCalledTimes(2)
+
+    // Clicking again restores status filter to all
+    await toggleBtn.trigger('click')
+    expect(entries.filters.status).toBe('all')
+    expect(toggleBtn.attributes('aria-pressed')).toBe('false')
+
+    // From unread scope -> switches to all scope
+    entries.setScope({ type: 'unread' })
+    await toggleBtn.trigger('click')
+    expect(entries.activeScope).toEqual({ type: 'all' })
+    expect(entries.filters.status).toBe('all')
+    expect(loadSpy).toHaveBeenCalledTimes(3)
   })
 })

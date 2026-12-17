@@ -18,7 +18,7 @@ export const router = createRouter({
     },
     {
       path: '/',
-      redirect: '/unread',
+      redirect: '/all',
     },
     {
       path: '/unread',
@@ -58,7 +58,7 @@ export const router = createRouter({
     },
     {
       path: '/:pathMatch(.*)*',
-      redirect: '/unread',
+      redirect: '/all',
     },
   ],
 })
@@ -73,7 +73,7 @@ router.beforeEach(async (to) => {
     return { name: 'login' }
   }
   if (to.name === 'login' && authStore.isAuthenticated) {
-    return { path: '/unread' }
+    return { path: '/all' }
   }
   return true
 })

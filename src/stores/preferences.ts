@@ -9,6 +9,7 @@ import type {
   ThemePreference,
   TypographyPreferences,
 } from '@/types'
+import { sanitizeCategoryOrder } from '@/utils/categoryOrder'
 import { readStorage, writeStorage } from '@/utils/storage'
 
 const PREFERENCES_STORAGE_KEY = 'fluxlook:preferences'
@@ -54,6 +55,7 @@ function createDefaultPreferences(): ReaderPreferences {
       direction: 'desc',
     },
     shortcuts: { ...DEFAULT_SHORTCUTS },
+    categoryOrder: [],
   }
 }
 
@@ -89,6 +91,11 @@ export const usePreferencesStore = defineStore('preferences', () => {
     ...defaults.shortcuts,
     ...(persisted.shortcuts ?? {}),
   })
+  const categoryOrder = ref<number[]>(
+    sanitizeCategoryOrder(
+      Array.isArray(persisted.categoryOrder) ? persisted.categoryOrder : defaults.categoryOrder,
+    ),
+  )
 
   function snapshot(): ReaderPreferences {
     return {
@@ -100,6 +107,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
       typography: { ...typography },
       reading: { ...reading },
       shortcuts: { ...shortcuts },
+      categoryOrder: [...categoryOrder.value],
     }
   }
 
@@ -128,6 +136,28 @@ export const usePreferencesStore = defineStore('preferences', () => {
    */
   function resetShortcuts(): void {
     Object.assign(shortcuts, DEFAULT_SHORTCUTS)
+  }
+
+  /**
+   * Persists a custom category display order locally (and into JSON backups).
+   */
+  function setCategoryOrder(ids: number[]): void {
+    categoryOrder.value = sanitizeCategoryOrder(ids)
+  }
+
+  /**
+   * Removes a deleted category ID from the locally saved order if present.
+   */
+  function removeCategoryFromOrder(categoryId: number): void {
+    if (!categoryOrder.value.includes(categoryId)) return
+    categoryOrder.value = categoryOrder.value.filter((id) => id !== categoryId)
+  }
+
+  /**
+   * Clears the custom category order so categories fall back to server order.
+   */
+  function resetCategoryOrder(): void {
+    categoryOrder.value = []
   }
 
   /**
@@ -186,6 +216,9 @@ export const usePreferencesStore = defineStore('preferences', () => {
       if (parsed.shortcuts && typeof parsed.shortcuts === 'object') {
         Object.assign(shortcuts, parsed.shortcuts)
       }
+      if (Array.isArray(parsed.categoryOrder)) {
+        categoryOrder.value = sanitizeCategoryOrder(parsed.categoryOrder)
+      }
       return true
     } catch {
       return false
@@ -201,8 +234,12 @@ export const usePreferencesStore = defineStore('preferences', () => {
     typography,
     reading,
     shortcuts,
+    categoryOrder,
     setShortcut,
     resetShortcuts,
+    setCategoryOrder,
+    removeCategoryFromOrder,
+    resetCategoryOrder,
     exportSettingsJson,
     importSettingsJson,
   }

@@ -20,6 +20,7 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useI18n } from '@/composables/useI18n'
 import { useAuthStore } from '@/stores/auth'
+import { GITHUB_REPO_SLUG, GITHUB_REPO_URL } from '@/utils/appMeta'
 
 type LoginTab = 'token' | 'basic' | 'demo'
 
@@ -89,7 +90,7 @@ async function handleDemo(): Promise<void> {
 
 <template>
   <main
-    class="min-h-screen flex items-center justify-center p-4 bg-muted/40 text-foreground"
+    class="min-h-screen flex flex-col items-center justify-center gap-4 p-4 bg-muted/40 text-foreground"
   >
     <Card class="w-full max-w-md shadow-lg">
       <CardContent class="p-6 sm:p-7">
@@ -219,5 +220,16 @@ async function handleDemo(): Promise<void> {
         </form>
       </CardContent>
     </Card>
+
+    <a
+      :href="GITHUB_REPO_URL"
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid="login-github-link"
+      class="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+    >
+      <Icon icon="mingcute:github-line" class="w-3.5 h-3.5" />
+      <span>{{ t('app.githubRepo') }} · {{ GITHUB_REPO_SLUG }}</span>
+    </a>
   </main>
 </template>

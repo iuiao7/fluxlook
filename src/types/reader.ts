@@ -126,6 +126,8 @@ export interface ReaderPreferences {
   typography: TypographyPreferences
   reading: ReadingPreferences
   shortcuts: ShortcutMap
+  /** Locally persisted custom category ID display order (empty uses server order). */
+  categoryOrder: number[]
 }
 
 /**

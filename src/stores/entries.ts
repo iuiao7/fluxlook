@@ -29,7 +29,7 @@ export const useEntriesStore = defineStore('entries', () => {
   const rawItems = ref<MinifluxEntry[]>([])
   const fallbackEntry = ref<MinifluxEntry | null>(null)
   const total = ref(0)
-  const activeScope = ref<ScopeTarget>({ type: 'unread' })
+  const activeScope = ref<ScopeTarget>({ type: 'all' })
   const activeEntryId = ref<number | null>(null)
   const isLoading = ref(false)
   const isFetchingFullText = ref(false)
@@ -43,7 +43,7 @@ export const useEntriesStore = defineStore('entries', () => {
   const showingFullContent = reactive<Record<number, boolean>>({})
 
   const filters = reactive<StreamFilters>({
-    status: 'unread',
+    status: 'all',
     search: '',
     direction: preferencesStore.reading.direction,
     dateRange: 'all',
@@ -416,13 +416,13 @@ export const useEntriesStore = defineStore('entries', () => {
     rawItems.value = []
     fallbackEntry.value = null
     total.value = 0
-    activeScope.value = { type: 'unread' }
+    activeScope.value = { type: 'all' }
     activeEntryId.value = null
     isLoading.value = false
     isFetchingFullText.value = false
     lastError.value = null
     markedReadSinceReset.value = 0
-    filters.status = 'unread'
+    filters.status = 'all'
     filters.search = ''
     filters.dateRange = 'all'
     for (const key of Object.keys(fullContentCache)) {

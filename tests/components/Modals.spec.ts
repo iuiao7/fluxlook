@@ -10,6 +10,7 @@ import SubscribeModal from '@/components/modals/SubscribeModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
+import { GITHUB_REPO_URL } from '@/utils/appMeta'
 
 describe('Management Modals', () => {
   beforeEach(async () => {
@@ -168,5 +169,10 @@ describe('Management Modals', () => {
 
     await wrapper.find('[data-testid="auto-mark-read-hover-toggle"]').trigger('click')
     expect(prefs.reading.autoMarkReadOnHover).toBe(false)
+
+    await wrapper.find('[data-testid="settings-tab-account"]').trigger('click')
+    const githubLink = wrapper.find('[data-testid="settings-github-link"]')
+    expect(githubLink.attributes('href')).toBe(GITHUB_REPO_URL)
+    expect(githubLink.text()).toContain(GITHUB_REPO_URL)
   })
 })

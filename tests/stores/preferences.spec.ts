@@ -19,6 +19,7 @@ describe('usePreferencesStore', () => {
     prefs.typography.fontFamily = 'Georgia, serif'
     prefs.reading.deduplicateMode = 'title'
     prefs.reading.autoMarkReadOnHover = true
+    prefs.setCategoryOrder([3, 1, 3, -5, 2])
 
     const exported = prefs.exportSettingsJson()
 
@@ -37,6 +38,10 @@ describe('usePreferencesStore', () => {
     expect(restored.typography.fontFamily).toBe('Georgia, serif')
     expect(restored.reading.deduplicateMode).toBe('title')
     expect(restored.reading.autoMarkReadOnHover).toBe(true)
+    expect(restored.categoryOrder).toEqual([3, 1, 2])
+
+    restored.resetCategoryOrder()
+    expect(restored.categoryOrder).toEqual([])
     expect(resolveFontFamilyCss(restored.appearance.uiFontFamily)).toBe("'LXGW WenKai', sans-serif")
     expect(resolveFontFamilyCss('PingFang SC')).toBe("'PingFang SC', sans-serif")
 
