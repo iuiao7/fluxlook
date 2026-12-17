@@ -12,7 +12,7 @@ import type {
 } from '@/types'
 import { readStorage, writeStorage } from '@/utils/storage'
 
-const PREFERENCES_STORAGE_KEY = 'fluxbook:preferences'
+const PREFERENCES_STORAGE_KEY = 'fluxlook:preferences'
 
 /** Default keyboard shortcut mapping mirroring ReactFlux / classic RSS readers. */
 export const DEFAULT_SHORTCUTS: ShortcutMap = {

@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * Main 3-pane FluxBook reader view orchestrating sidebar, entry stream,
+ * Main 3-pane FluxLook reader view orchestrating sidebar, entry stream,
  * article reader, management modals, and global keyboard shortcuts.
  *
  * @component

@@ -6,7 +6,7 @@ describe('MockReaderApi', () => {
     const api = createReaderApi({ mode: 'demo', serverUrl: 'demo://local' })
 
     const me = await api.getMe()
-    expect(me.username).toBe('fluxbook-demo')
+    expect(me.username).toBe('fluxlook-demo')
 
     const initial = await api.getEntries({ status: 'unread', limit: 50, offset: 0 })
     expect(initial.entries.length).toBeGreaterThanOrEqual(4)

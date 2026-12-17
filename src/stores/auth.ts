@@ -6,7 +6,7 @@ import { readStorage, removeStorage, writeStorage } from '@/utils/storage'
 import { useEntriesStore } from './entries'
 import { useSubscriptionsStore } from './subscriptions'
 
-const AUTH_STORAGE_KEY = 'fluxbook:auth'
+const AUTH_STORAGE_KEY = 'fluxlook:auth'
 
 /**
  * Pinia store managing Miniflux connection credentials, authentication mode

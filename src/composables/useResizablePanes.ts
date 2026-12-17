@@ -12,7 +12,7 @@ export interface ResizablePanesOptions {
 
 /**
  * Manages responsive breakpoint modes (`desktop` / `tablet` / `mobile`)
- * and pointer drag resizing for the 3-pane FluxBook workspace.
+ * and pointer drag resizing for the 3-pane FluxLook workspace.
  */
 export function useResizablePanes(options: ResizablePanesOptions) {
   const isDesktop = useMediaQuery('(min-width: 1024px)')

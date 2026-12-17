@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * Root FluxBook application shell initializing theme synchronization and global toast stack.
+ * Root FluxLook application shell initializing theme synchronization and global toast stack.
  *
  * @component
  */

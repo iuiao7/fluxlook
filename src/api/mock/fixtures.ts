@@ -10,7 +10,7 @@ import type {
  */
 export const DEMO_USER: MinifluxUser = {
   id: 1,
-  username: 'fluxbook-demo',
+  username: 'fluxlook-demo',
   is_admin: true,
   theme: 'system_sans',
   language: 'zh_CN',
@@ -166,7 +166,7 @@ export function createDemoFeeds(): MinifluxFeed[] {
 const SAMPLE_SVG_COVER_1 =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff5c00"/><stop offset="100%" stop-color="#1d1d1f"/></linearGradient></defs><rect width="800" height="450" fill="url(#g)"/><text x="50%" y="52%" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="36" font-weight="600">Vue 3.5 &amp; FluxBook</text></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff5c00"/><stop offset="100%" stop-color="#1d1d1f"/></linearGradient></defs><rect width="800" height="450" fill="url(#g)"/><text x="50%" y="52%" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="36" font-weight="600">Vue 3.5 &amp; FluxLook</text></svg>',
   )
 
 const SAMPLE_SVG_COVER_2 =
@@ -205,7 +205,7 @@ export function createDemoEntries(feeds: MinifluxFeed[]): MinifluxEntry[] {
         <p>优秀的阅读器应当像一张干净的桌面：把信息噪音挡在外面，只留下专注与排版秩序。</p>
         <img src="${SAMPLE_SVG_COVER_1}" alt="Vue 3.5 Architecture" />
         <h2>核心分层原则</h2>
-        <p>在 <strong>FluxBook</strong> 中，所有 Miniflux API 响应都经过严格的类型约束，并通过 <code>DOMPurify</code> 清洗后再进入阅读画布<sup class="flux-footnote-ref"><a href="#fn-1">[1]</a></sup>。</p>
+        <p>在 <strong>FluxLook</strong> 中，所有 Miniflux API 响应都经过严格的类型约束，并通过 <code>DOMPurify</code> 清洗后再进入阅读画布<sup class="flux-footnote-ref"><a href="#fn-1">[1]</a></sup>。</p>
         <pre><code class="language-typescript">export async function loadUnreadTimeline(api: ReaderApi) {
   const { entries } = await api.getEntries({ status: 'unread', limit: 50 })
   return entries.filter((item) => item.title.trim().length > 0)
@@ -310,7 +310,7 @@ export function createDemoEntries(feeds: MinifluxFeed[]): MinifluxEntry[] {
       tags: ['Podcast'],
       feed: byId.get(301),
       content: `
-        <p>本期聊了聊如何用一台轻巧的 VPS 搭配 Miniflux + FluxBook 替代算法推荐流。</p>
+        <p>本期聊了聊如何用一台轻巧的 VPS 搭配 Miniflux + FluxLook 替代算法推荐流。</p>
         <p>正文底部直接挂载了音频附件播放器，一边听播客一边看 Show Notes 非常顺滑。</p>
       `,
     },

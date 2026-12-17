@@ -1,14 +1,14 @@
-# FluxBook Implementation Plan
+# FluxLook Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build FluxBook, a lightweight self-hosted Vue 3 + TypeScript Miniflux web reader combining ReactFlux's complete Miniflux reading/management features with Folo's 3-pane visual aesthetic.
+**Goal:** Build FluxLook, a lightweight self-hosted Vue 3 + TypeScript Miniflux web reader combining ReactFlux's complete Miniflux reading/management features with Folo's 3-pane visual aesthetic.
 
 **Architecture:** Pure static SPA organized into strict `api / types / stores / composables / utils / components / views` layers. A typed `ReaderApi` abstraction seamlessly backs both `MinifluxClient` (Miniflux REST API v1 with Token/Basic Auth) and `MockReaderApi` (built-in Demo mode), while Pinia stores coordinate optimistic read/bookmark state and user preferences.
 
 **Tech Stack:** Vue 3 (`^3.5`), Vite (`^6`), TypeScript (`^5.7`), Pinia (`^3`), Vue Router (`^4`), Tailwind CSS v4, `@iconify/vue` + `@iconify-json/mingcute`, `@vueuse/core`, `dompurify`, `highlight.js`, Vitest + `@vue/test-utils`.
 
-**Spec:** `docs/superpowers/specs/2026-12-16-fluxbook-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-16-fluxlook-design.md`
 
 ## Global Constraints
 

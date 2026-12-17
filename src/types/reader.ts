@@ -1,5 +1,5 @@
 /**
- * FluxBook client-side UI, preferences, authentication, and navigation types.
+ * FluxLook client-side UI, preferences, authentication, and navigation types.
  */
 
 import type { SortDirection } from './miniflux'

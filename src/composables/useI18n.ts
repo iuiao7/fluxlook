@@ -2,11 +2,11 @@ import { ref } from 'vue'
 import type { AppLocale } from '@/types'
 import { readStorage, writeStorage } from '@/utils/storage'
 
-const LOCALE_STORAGE_KEY = 'fluxbook:locale'
+const LOCALE_STORAGE_KEY = 'fluxlook:locale'
 
 const MESSAGES = {
   'zh-CN': {
-    'app.name': 'FluxBook',
+    'app.name': 'FluxLook',
     'app.tagline': '轻盈、专注的 Miniflux 现代阅读工作台',
     'common.confirm': '确认',
     'common.cancel': '取消',
@@ -135,7 +135,7 @@ const MESSAGES = {
     'modal.shortcuts.title': '键盘快捷键',
   },
   'en-US': {
-    'app.name': 'FluxBook',
+    'app.name': 'FluxLook',
     'app.tagline': 'A calm, lightweight Miniflux reading workspace',
     'common.confirm': 'Confirm',
     'common.cancel': 'Cancel',

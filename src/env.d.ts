@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 /**
- * Environment variables exposed by Vite for FluxBook runtime configuration.
+ * Environment variables exposed by Vite for FluxLook runtime configuration.
  */
 interface ImportMetaEnv {
   readonly VITE_DEFAULT_MINIFLUX_URL?: string

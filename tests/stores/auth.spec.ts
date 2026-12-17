@@ -33,16 +33,16 @@ describe('useAuthStore', () => {
 
     expect(auth.isAuthenticated).toBe(true)
     expect(auth.user?.username).toBe('shawn')
-    expect(localStorage.getItem('fluxbook:auth')).toContain('tok')
-    expect(sessionStorage.getItem('fluxbook:auth')).toBeNull()
+    expect(localStorage.getItem('fluxlook:auth')).toContain('tok')
+    expect(sessionStorage.getItem('fluxlook:auth')).toBeNull()
 
     auth.logout()
     expect(auth.isAuthenticated).toBe(false)
-    expect(localStorage.getItem('fluxbook:auth')).toBeNull()
+    expect(localStorage.getItem('fluxlook:auth')).toBeNull()
 
     await auth.login({ mode: 'token', serverUrl: 'https://rss.example.com', token: 'sess' }, false)
-    expect(sessionStorage.getItem('fluxbook:auth')).toContain('sess')
-    expect(localStorage.getItem('fluxbook:auth')).toBeNull()
+    expect(sessionStorage.getItem('fluxlook:auth')).toContain('sess')
+    expect(localStorage.getItem('fluxlook:auth')).toBeNull()
   })
 
   it('enters demo mode without network requests and clears cleanly on logout', async () => {
@@ -51,7 +51,7 @@ describe('useAuthStore', () => {
 
     expect(auth.isAuthenticated).toBe(true)
     expect(auth.isDemoMode).toBe(true)
-    expect(auth.user?.username).toBe('fluxbook-demo')
+    expect(auth.user?.username).toBe('fluxlook-demo')
 
     auth.logout()
     expect(auth.isAuthenticated).toBe(false)
@@ -77,14 +77,14 @@ describe('useAuthStore', () => {
 
     // Save token credentials and simulate transient network error on restoreSession
     localStorage.setItem(
-      'fluxbook:auth',
+      'fluxlook:auth',
       JSON.stringify({ mode: 'token', serverUrl: 'https://rss.example.com', token: 'keep-me' }),
     )
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNRESET')))
 
     const restored = await auth.restoreSession()
     expect(restored).toBe(false)
-    expect(localStorage.getItem('fluxbook:auth')).toContain('keep-me')
+    expect(localStorage.getItem('fluxlook:auth')).toContain('keep-me')
 
     // 401 Unauthorized must wipe stored credentials
     vi.stubGlobal(
@@ -95,6 +95,6 @@ describe('useAuthStore', () => {
     )
     const restoredAfter401 = await auth.restoreSession()
     expect(restoredAfter401).toBe(false)
-    expect(localStorage.getItem('fluxbook:auth')).toBeNull()
+    expect(localStorage.getItem('fluxlook:auth')).toBeNull()
   })
 })

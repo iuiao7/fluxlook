@@ -109,7 +109,7 @@ async function handleExportOpml(): Promise<void> {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = 'fluxbook-subscriptions.opml'
+    link.download = 'fluxlook-subscriptions.opml'
     link.click()
     URL.revokeObjectURL(url)
   } catch (error) {
