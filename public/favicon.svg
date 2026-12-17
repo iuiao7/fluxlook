@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="flux-bg" x1="20" y1="12" x2="236" y2="244" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8326"/>
+      <stop offset="50%" stop-color="#FF5C00"/>
+      <stop offset="100%" stop-color="#DF4400"/>
+    </linearGradient>
+    <radialGradient id="flux-glow" cx="0.32" cy="0.22" r="0.72">
+      <stop offset="0%" stop-color="#FFB26B" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#FF5C00" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="flux-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.40"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
+    </linearGradient>
+    <mask id="flux-eye-mask">
+      <rect width="256" height="256" fill="#000000"/>
+      <path d="M 32 128 C 68 50, 188 50, 224 128 C 188 206, 68 206, 32 128 Z" fill="#FFFFFF"/>
+      <circle cx="128" cy="128" r="47" fill="#000000"/>
+      <circle cx="115" cy="141" r="11" fill="#FFFFFF"/>
+      <path d="M 113 108 A 33 33 0 0 1 148 143" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="58" fill="url(#flux-bg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="58" fill="url(#flux-glow)"/>
+  <rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="url(#flux-rim)" stroke-width="3"/>
+  <rect width="256" height="256" fill="#FFFFFF" mask="url(#flux-eye-mask)"/>
+</svg>
