@@ -51,6 +51,7 @@ let isApplyingRoute = false
 const subscribeOpen = ref(false)
 const settingsOpen = ref(false)
 const categoryOpen = ref(false)
+const editingCategoryId = ref<number | null>(null)
 const batchManageOpen = ref(false)
 const shortcutsOpen = ref(false)
 const editingFeed = ref<MinifluxFeed | null>(null)
@@ -246,9 +247,20 @@ onMounted(async () => {
       <FeedSidebar
         @open-subscribe="subscribeOpen = true"
         @open-settings="settingsOpen = true"
-        @open-categories="categoryOpen = true"
+        @open-categories="
+          () => {
+            editingCategoryId = null
+            categoryOpen = true
+          }
+        "
         @open-batch-manage="batchManageOpen = true"
         @edit-feed="(feed) => (editingFeed = feed)"
+        @edit-category="
+          (cat) => {
+            editingCategoryId = cat.id
+            categoryOpen = true
+          }
+        "
         @scope-selected="
           () => {
             tabletDrawerOpen = false
@@ -278,7 +290,16 @@ onMounted(async () => {
 
   <SubscribeModal :open="subscribeOpen" @close="subscribeOpen = false" />
   <FeedEditModal :open="editingFeed !== null" :feed="editingFeed" @close="editingFeed = null" />
-  <CategoryModal :open="categoryOpen" @close="categoryOpen = false" />
+  <CategoryModal
+    :open="categoryOpen"
+    :initial-edit-category-id="editingCategoryId"
+    @close="
+      () => {
+        categoryOpen = false
+        editingCategoryId = null
+      }
+    "
+  />
   <BatchManageModal :open="batchManageOpen" @close="batchManageOpen = false" />
   <SettingsModal :open="settingsOpen" @close="settingsOpen = false" />
   <ShortcutHelpModal :open="shortcutsOpen" @close="shortcutsOpen = false" />

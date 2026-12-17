@@ -41,7 +41,7 @@ const ProviderWrapper = hasProvider ? PassThrough : TooltipProvider
 </script>
 
 <template>
-  <component :is="ProviderWrapper" :delay-duration="350">
+  <component :is="ProviderWrapper" :delay-duration="350" ignore-non-keyboard-focus>
     <Tooltip>
       <TooltipTrigger as-child>
         <slot />

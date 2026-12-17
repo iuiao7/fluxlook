@@ -16,6 +16,7 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import { useAutoMarkRead } from '@/composables/useAutoMarkRead'
 import { useHoverMarkRead } from '@/composables/useHoverMarkRead'
 import { useI18n } from '@/composables/useI18n'
+import { useInfiniteScroll } from '@/composables/useInfiniteScroll'
 import { useToast } from '@/composables/useToast'
 import { useEntriesStore } from '@/stores/entries'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -43,6 +44,7 @@ const { showToast } = useToast()
 
 const headerRef = ref<InstanceType<typeof StreamHeader> | null>(null)
 const listContainerRef = ref<HTMLElement | null>(null)
+const loadMoreSentinelRef = ref<HTMLElement | null>(null)
 
 const scopeTitle = computed<string>(() => {
   const scope = entriesStore.activeScope
@@ -86,6 +88,19 @@ const {
 } = useHoverMarkRead(hoverReadEnabled, (id) => {
   void entriesStore.markIdsAsRead([id])
 })
+
+const canAutoLoadMore = computed(
+  () => entriesStore.hasMore && !entriesStore.isLoading && !entriesStore.lastError,
+)
+
+const { checkNearBottom } = useInfiniteScroll(
+  listContainerRef,
+  loadMoreSentinelRef,
+  canAutoLoadMore,
+  () => {
+    void entriesStore.loadEntries(false)
+  },
+)
 
 watch(() => entriesStore.activeScope, clearPendingHover)
 
@@ -179,7 +194,12 @@ defineExpose({
       @open-drawer="emit('openDrawer')"
     />
 
-    <div ref="listContainerRef" class="flex-1 overflow-y-auto">
+    <div
+      ref="listContainerRef"
+      data-testid="entry-stream-scroll"
+      class="flex-1 overflow-y-auto"
+      @scroll.passive="checkNearBottom"
+    >
       <EmptyState
         v-if="!entriesStore.isLoading && entriesStore.items.length === 0"
         icon="mingcute:inbox-2-line"
@@ -213,8 +233,14 @@ defineExpose({
         </section>
       </div>
 
-      <div v-if="entriesStore.hasMore" class="py-3 flex justify-center">
+      <div
+        v-if="entriesStore.hasMore"
+        ref="loadMoreSentinelRef"
+        data-testid="load-more-sentinel"
+        class="py-3 flex justify-center"
+      >
         <AppButton
+          data-testid="load-more-btn"
           size="sm"
           :loading="entriesStore.isLoading"
           @click="() => void entriesStore.loadEntries(false)"

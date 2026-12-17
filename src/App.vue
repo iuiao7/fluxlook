@@ -16,7 +16,7 @@ useTheme()
 </script>
 
 <template>
-  <TooltipProvider :delay-duration="350">
+  <TooltipProvider :delay-duration="350" ignore-non-keyboard-focus>
     <RouterView />
     <AppToastContainer />
   </TooltipProvider>

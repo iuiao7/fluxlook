@@ -136,6 +136,7 @@ export const useEntriesStore = defineStore('entries', () => {
   async function loadEntries(reset = true): Promise<void> {
     const api = authStore.api
     if (!api) return
+    if (!reset && isLoading.value) return
 
     if (reset) {
       activeAbortController?.abort()

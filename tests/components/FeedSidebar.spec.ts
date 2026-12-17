@@ -71,6 +71,15 @@ describe('FeedSidebar', () => {
 
     await wrapper.find('[data-testid="open-settings-btn"]').trigger('click')
     expect(wrapper.emitted('openSettings')).toHaveLength(1)
+
+    await wrapper.find('[data-testid="manage-categories-btn"]').trigger('click')
+    expect(wrapper.emitted('openCategories')).toHaveLength(1)
+
+    const entries = useEntriesStore()
+    const setScopeSpy = vi.spyOn(entries, 'setScope')
+    await wrapper.find('[data-testid="category-edit-1"]').trigger('click')
+    expect(wrapper.emitted('editCategory')?.[0]?.[0]).toMatchObject({ id: 1 })
+    expect(setScopeSpy).not.toHaveBeenCalled()
   })
 
   it('reorders categories only after long-press drag, saves locally, and supports reset', async () => {

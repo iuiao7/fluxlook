@@ -138,4 +138,32 @@ describe('EntryStream', () => {
     expect(entries.filters.status).toBe('all')
     expect(loadSpy).toHaveBeenCalledTimes(3)
   })
+
+  it('auto-loads next page when scrolling near the bottom of the stream', async () => {
+    const entries = useEntriesStore()
+    entries.total = entries.rawItems.length + 10
+    const loadSpy = vi.spyOn(entries, 'loadEntries').mockResolvedValue()
+
+    const wrapper = mount(EntryStream, {
+      global: {
+        stubs: {
+          Teleport: true,
+        },
+      },
+    })
+
+    const scrollEl = wrapper.find('[data-testid="entry-stream-scroll"]').element as HTMLElement
+    Object.defineProperty(scrollEl, 'clientHeight', { value: 400, configurable: true })
+    Object.defineProperty(scrollEl, 'scrollHeight', { value: 1200, configurable: true })
+    Object.defineProperty(scrollEl, 'scrollTop', { value: 740, configurable: true })
+
+    await wrapper.find('[data-testid="entry-stream-scroll"]').trigger('scroll')
+    expect(loadSpy).toHaveBeenCalledWith(false)
+
+    // Does not trigger duplicate load while already loading
+    loadSpy.mockClear()
+    entries.isLoading = true
+    await wrapper.find('[data-testid="entry-stream-scroll"]').trigger('scroll')
+    expect(loadSpy).not.toHaveBeenCalled()
+  })
 })

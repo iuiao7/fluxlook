@@ -167,6 +167,12 @@ export function useLongPressReorder(
       window.addEventListener('pointercancel', handleWindowPointerCancel)
     }
 
+    if (holdDelayMs <= 0) {
+      draggingId.value = id
+      dropTarget.value = resolveDropTarget(latestY) ?? { id, position: 'before' }
+      return
+    }
+
     holdTimer = setTimeout(() => {
       if (pendingId !== id) return
       draggingId.value = id

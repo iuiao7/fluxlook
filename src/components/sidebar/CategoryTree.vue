@@ -10,6 +10,7 @@ export default {}
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
+import { useI18n } from '@/composables/useI18n'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
 import type { MinifluxCategory, MinifluxFeed, ScopeTarget } from '@/types'
 import FeedItem from './FeedItem.vue'
@@ -30,6 +31,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   selectScope: [scope: ScopeTarget]
   editFeed: [feed: MinifluxFeed]
+  editCategory: [category: MinifluxCategory]
   headerPointerdown: [event: PointerEvent]
 }>()
 
@@ -37,6 +39,7 @@ const emit = defineEmits<{
 const expanded = defineModel<boolean>('expanded', { default: false })
 
 const subscriptionsStore = useSubscriptionsStore()
+const { t } = useI18n()
 
 const isCategoryActive = computed(
   () => props.activeScope.type === 'category' && props.activeScope.categoryId === props.category.id,
@@ -56,7 +59,7 @@ const categoryUnread = computed(() => subscriptionsStore.getCategoryUnread(props
     <div
       :data-testid="`category-header-${category.id}`"
       :class="[
-        'flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-sm transition-colors select-none',
+        'group flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-sm transition-colors select-none',
         isDragging ? 'touch-none cursor-grabbing opacity-60 ring-1 ring-primary/50 bg-accent/70 shadow-sm' : 'touch-pan-y cursor-pointer',
         !isDragging && isCategoryActive
           ? 'bg-background text-primary font-semibold shadow-xs border border-border/70'
@@ -81,6 +84,19 @@ const categoryUnread = computed(() => subscriptionsStore.getCategoryUnread(props
       </button>
       <Icon icon="mingcute:folder-2-line" class="w-4 h-4 shrink-0" />
       <span class="flex-1 truncate font-medium">{{ category.title }}</span>
+      <button
+        v-if="!isDragging"
+        type="button"
+        data-no-drag
+        :data-testid="`category-edit-${category.id}`"
+        class="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 p-0.5 rounded text-muted-foreground hover:text-foreground transition-opacity cursor-pointer"
+        :title="t('modal.category.edit')"
+        :aria-label="t('modal.category.edit')"
+        @pointerdown.stop
+        @click.stop="emit('editCategory', category)"
+      >
+        <Icon icon="mingcute:edit-2-line" class="w-3.5 h-3.5" />
+      </button>
       <Icon
         v-if="isDragging"
         icon="mingcute:dots-vertical-line"

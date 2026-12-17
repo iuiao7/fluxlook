@@ -22,7 +22,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useEntriesStore } from '@/stores/entries'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSubscriptionsStore } from '@/stores/subscriptions'
-import type { MinifluxFeed, ScopeTarget } from '@/types'
+import type { MinifluxCategory, MinifluxFeed, ScopeTarget } from '@/types'
 import { GITHUB_REPO_URL } from '@/utils/appMeta'
 import CategoryTree from './CategoryTree.vue'
 import ScopeNav from './ScopeNav.vue'
@@ -33,6 +33,7 @@ const emit = defineEmits<{
   openCategories: []
   openBatchManage: []
   editFeed: [feed: MinifluxFeed]
+  editCategory: [category: MinifluxCategory]
   scopeSelected: []
 }>()
 
@@ -265,15 +266,16 @@ async function handleRefreshAll(): Promise<void> {
                 />
               </Button>
             </AppTooltip>
-            <AppTooltip :content="t('sidebar.addCategory')">
+            <AppTooltip :content="t('sidebar.manageCategories')">
               <Button
                 variant="ghost"
                 size="icon-xs"
+                data-testid="manage-categories-btn"
                 class="text-muted-foreground hover:text-foreground"
-                :aria-label="t('sidebar.addCategory')"
+                :aria-label="t('sidebar.manageCategories')"
                 @click="emit('openCategories')"
               >
-                <Icon icon="mingcute:add-circle-line" class="w-3.5 h-3.5" />
+                <Icon icon="mingcute:folder-cog-line" class="w-3.5 h-3.5" />
               </Button>
             </AppTooltip>
           </div>
@@ -295,6 +297,7 @@ async function handleRefreshAll(): Promise<void> {
             @update:expanded="(isExpanded) => setCategoryExpanded(cat.id, isExpanded)"
             @select-scope="handleSelectScope"
             @edit-feed="(feed) => emit('editFeed', feed)"
+            @edit-category="(catToEdit) => emit('editCategory', catToEdit)"
           />
         </div>
 
