@@ -303,7 +303,7 @@ describe('Management Modals', () => {
     wrapper.unmount()
   })
 
-  it('SettingsModal supports custom accent color picker and manual hex input', async () => {
+  it('SettingsModal supports custom accent color picker panel and manual hex input', async () => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
@@ -321,26 +321,43 @@ describe('Management Modals', () => {
       },
     })
 
-    const picker = wrapper.find('[data-testid="accent-color-picker"]')
-    await picker.setValue('#14b8a6')
-    expect(prefs.appearance.accentColor).toBe('#14b8a6')
+    // Picker panel is collapsed initially to keep the swatch row clean
+    expect(wrapper.find('[data-testid="accent-color-panel"]').exists()).toBe(false)
 
+    await wrapper.find('[data-testid="accent-color-custom-btn"]').trigger('click')
+    expect(wrapper.find('[data-testid="accent-color-panel"]').exists()).toBe(true)
+
+    // Selecting on the 2D HSV pad updates accentColor
+    const pad = wrapper.find('[data-testid="accent-color-pad"]')
+    vi.spyOn(pad.element, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 100,
+      width: 200,
+      height: 100,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })
+    await pad.trigger('pointerdown', { button: 0, pointerType: 'mouse', clientX: 200, clientY: 0 })
+    window.dispatchEvent(new Event('pointerup'))
+    expect(prefs.appearance.accentColor).toMatch(/^#[0-9a-f]{6}$/)
+
+    // Manual 6-digit hex updates live on input
     const hexInput = wrapper.find('[data-testid="accent-color-input"]')
-    expect((hexInput.element as HTMLInputElement).value).toBe('#14b8a6')
-
-    // Valid 6-digit hex updates live on input
     await hexInput.setValue('2563EB')
     expect(prefs.appearance.accentColor).toBe('#2563eb')
 
-    // 3-digit shorthand commits on blur and expands to 6-digit hex
+    // 3-digit shorthand commits on focusout/submit and expands to 6-digit hex
     await hexInput.setValue('#f60')
-    await hexInput.trigger('blur')
+    await hexInput.trigger('focusout')
     expect(prefs.appearance.accentColor).toBe('#ff6600')
     expect((hexInput.element as HTMLInputElement).value).toBe('#ff6600')
 
-    // Invalid value reverts cleanly on blur
+    // Invalid value reverts cleanly on focusout
     await hexInput.setValue('zzzzzz')
-    await hexInput.trigger('blur')
+    await hexInput.trigger('focusout')
     expect(prefs.appearance.accentColor).toBe('#ff6600')
     expect((hexInput.element as HTMLInputElement).value).toBe('#ff6600')
   })
