@@ -1,0 +1,39 @@
+# Dependencies & build outputs (installed/built inside the image)
+node_modules/
+dist/
+.vite/
+.pnpm-store/
+coverage/
+
+# Version control, CI & editor metadata
+.git/
+.gitignore
+.github/
+.vscode/
+.idea/
+.superpowers/
+
+# Local environment & secrets
+.env
+.env.*
+*.local
+
+# Documentation & repository meta
+docs/
+README.md
+LICENSE
+
+# Test suite (not required for production SPA build)
+tests/
+vitest.config.ts
+
+# Docker build meta (keep deploy/nginx.conf for the runner stage)
+.dockerignore
+deploy/Dockerfile
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
