@@ -34,6 +34,8 @@ export const useEntriesStore = defineStore('entries', () => {
   const isLoading = ref(false)
   const isFetchingFullText = ref(false)
   const lastError = ref<string | null>(null)
+  /** Monotonic counter incremented whenever a reset list fetch starts (refresh, scope/filter change). */
+  const streamResetSeq = ref(0)
 
   /** Tracks entries marked read locally since the last reset to prevent unread pagination offset drift. */
   const markedReadSinceReset = ref(0)
@@ -139,6 +141,7 @@ export const useEntriesStore = defineStore('entries', () => {
     if (!reset && isLoading.value) return
 
     if (reset) {
+      streamResetSeq.value++
       activeAbortController?.abort()
       activeAbortController = new AbortController()
       markedReadSinceReset.value = 0
@@ -446,6 +449,7 @@ export const useEntriesStore = defineStore('entries', () => {
     isLoading,
     isFetchingFullText,
     lastError,
+    streamResetSeq,
     fullContentCache,
     showingFullContent,
     setScope,

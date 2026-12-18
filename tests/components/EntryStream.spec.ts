@@ -166,4 +166,60 @@ describe('EntryStream', () => {
     await wrapper.find('[data-testid="entry-stream-scroll"]').trigger('scroll')
     expect(loadSpy).not.toHaveBeenCalled()
   })
+
+  it('resets scroll position to top and pauses auto-mark-read on refresh', async () => {
+    const observerCallbacks: IntersectionObserverCallback[] = []
+    class MockIntersectionObserver {
+      public constructor(cb: IntersectionObserverCallback) {
+        observerCallbacks.push(cb)
+      }
+      public observe() {}
+      public unobserve() {}
+      public disconnect() {}
+    }
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
+
+    try {
+      const entries = useEntriesStore()
+      const prefs = usePreferencesStore()
+      prefs.reading.autoMarkReadOnScroll = true
+      const markIdsSpy = vi.spyOn(entries, 'markIdsAsRead').mockResolvedValue(true)
+
+      const wrapper = mount(EntryStream, {
+        global: {
+          stubs: {
+            Teleport: true,
+          },
+        },
+      })
+
+      const scrollEl = wrapper.find('[data-testid="entry-stream-scroll"]').element as HTMLElement
+      vi.spyOn(scrollEl, 'getBoundingClientRect').mockReturnValue({ top: 100 } as DOMRect)
+      scrollEl.scrollTop = 480
+
+      await wrapper.find('[data-testid="stream-refresh-btn"]').trigger('click')
+      expect(scrollEl.scrollTop).toBe(0)
+
+      // Even if IntersectionObserver fires during refresh DOM replacement, entries are not marked read
+      const observedItemEl = wrapper.find('[data-entry-id]').element.parentElement as HTMLElement
+      observerCallbacks[0]?.(
+        [
+          {
+            target: observedItemEl,
+            isIntersecting: false,
+            boundingClientRect: { top: 20 } as DOMRectReadOnly,
+          } as unknown as IntersectionObserverEntry,
+        ],
+        {} as IntersectionObserver,
+      )
+      expect(markIdsSpy).not.toHaveBeenCalled()
+
+      await vi.waitFor(() => {
+        expect(entries.isLoading).toBe(false)
+      })
+      expect(scrollEl.scrollTop).toBe(0)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

@@ -11,6 +11,7 @@ export default {}
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { tryOnScopeDispose } from '@vueuse/core'
 import AppButton from '@/components/common/AppButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { useAutoMarkRead } from '@/composables/useAutoMarkRead'
@@ -74,7 +75,10 @@ const groupedSections = computed<DateGroupSection[]>(() => {
   return sections
 })
 
-const autoReadEnabled = computed(() => preferencesStore.reading.autoMarkReadOnScroll)
+const isResettingStream = ref(false)
+const autoReadEnabled = computed(
+  () => preferencesStore.reading.autoMarkReadOnScroll && !isResettingStream.value,
+)
 const hoverReadEnabled = computed(() => preferencesStore.reading.autoMarkReadOnHover)
 
 const { observeEntry } = useAutoMarkRead(listContainerRef, autoReadEnabled, (ids) => {
@@ -103,6 +107,63 @@ const { checkNearBottom } = useInfiniteScroll(
 )
 
 watch(() => entriesStore.activeScope, clearPendingHover)
+
+let resetReleaseHandle: number | ReturnType<typeof setTimeout> | null = null
+
+function cancelScheduledResetRelease(): void {
+  if (resetReleaseHandle === null) return
+  if (typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(resetReleaseHandle as number)
+  } else {
+    clearTimeout(resetReleaseHandle as ReturnType<typeof setTimeout>)
+  }
+  resetReleaseHandle = null
+}
+
+function scheduleResetRelease(): void {
+  cancelScheduledResetRelease()
+  const release = () => {
+    resetReleaseHandle = null
+    if (listContainerRef.value) {
+      listContainerRef.value.scrollTop = 0
+    }
+    isResettingStream.value = false
+  }
+  if (typeof requestAnimationFrame === 'function') {
+    resetReleaseHandle = requestAnimationFrame(release)
+  } else {
+    resetReleaseHandle = setTimeout(release, 0)
+  }
+}
+
+// Reset scroll position before/when refreshing or changing scope/filters so auto-mark-read
+// never fires for articles sitting above a stale mid-list scroll offset.
+watch(
+  () => entriesStore.streamResetSeq,
+  () => {
+    cancelScheduledResetRelease()
+    isResettingStream.value = true
+    clearPendingHover()
+    if (listContainerRef.value) {
+      listContainerRef.value.scrollTop = 0
+    }
+  },
+  { flush: 'sync' },
+)
+
+watch(
+  () => [entriesStore.streamResetSeq, entriesStore.isLoading] as const,
+  ([, loading]) => {
+    if (!isResettingStream.value || loading) return
+    if (listContainerRef.value) {
+      listContainerRef.value.scrollTop = 0
+    }
+    scheduleResetRelease()
+  },
+  { flush: 'post' },
+)
+
+tryOnScopeDispose(cancelScheduledResetRelease)
 
 function resolveFeedTitle(feedId: number, fallbackTitle?: string): string {
   return (

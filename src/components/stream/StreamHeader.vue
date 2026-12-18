@@ -117,6 +117,7 @@ defineExpose({
           <Button
             variant="ghost"
             size="icon-sm"
+            data-testid="stream-refresh-btn"
             class="text-muted-foreground hover:text-foreground"
             :aria-label="t('common.refresh')"
             @click="emit('refresh')"
